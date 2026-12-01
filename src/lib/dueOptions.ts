@@ -79,3 +79,17 @@ export function dueChoiceLabel(choice: DueChoice, todayKey: string): string {
   if (choice.kind === "flexible") return FLEXIBLE_DUE_LABELS[choice.when].label;
   return formatDueLabel(choice.dateKey, "on", todayKey);
 }
+
+// Where the add sheet was opened: Today plans what is added there for today; To do keeps it unplanned.
+export type AddTarget = "today" | "todo";
+
+// The planned day of a task typed into the add sheet. From Today it lands on Today
+// unless it has a fixed day of its own (then that day decides); from To do it stays in To do.
+export function plannedDateForNewTask(
+  target: AddTarget,
+  due: { due_date: string | null; due_kind: DueKind | null },
+  todayKey: string
+): string | null {
+  const hasFixedDay = due.due_date !== null && due.due_kind !== "by";
+  return target === "today" && !hasFixedDay ? todayKey : null;
+}

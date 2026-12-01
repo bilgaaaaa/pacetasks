@@ -5,6 +5,7 @@ import {
   dueChoiceOfTask,
   dueChoiceSummary,
   isSameDueChoice,
+  plannedDateForNewTask,
   resolveDueChoice,
 } from "../dueOptions";
 
@@ -75,5 +76,20 @@ describe("dueChoiceOfTask", () => {
     expect(dueChoiceOfTask({ due_date: SUNDAY, due_kind: "by" }, MONDAY)).toEqual(flexible("this_week"));
     expect(dueChoiceOfTask({ due_date: "2026-10-11", due_kind: "by" }, MONDAY)).toEqual(flexible("next_week"));
     expect(dueChoiceOfTask({ due_date: "2026-10-02", due_kind: "by" }, MONDAY)).toEqual(day("2026-10-02"));
+  });
+});
+
+describe("plannedDateForNewTask", () => {
+  const TODAY_KEY = "2026-12-01";
+
+  it("puts a task added from Today on Today, unless it has a fixed day", () => {
+    expect(plannedDateForNewTask("today", { due_date: null, due_kind: null }, TODAY_KEY)).toBe(TODAY_KEY);
+    expect(plannedDateForNewTask("today", { due_date: "2026-12-06", due_kind: "by" }, TODAY_KEY)).toBe(TODAY_KEY);
+    expect(plannedDateForNewTask("today", { due_date: "2026-12-03", due_kind: "on" }, TODAY_KEY)).toBeNull();
+  });
+
+  it("leaves a task added from To do unplanned", () => {
+    expect(plannedDateForNewTask("todo", { due_date: null, due_kind: null }, TODAY_KEY)).toBeNull();
+    expect(plannedDateForNewTask("todo", { due_date: "2026-12-06", due_kind: "by" }, TODAY_KEY)).toBeNull();
   });
 });

@@ -32,3 +32,9 @@ export function formatDayLabel(dateKey: string): string {
   const date = new Date(`${dateKey}T00:00:00Z`);
   return `${WEEKDAY_SHORT[date.getUTCDay()]} ${date.getUTCDate()} ${MONTH_SHORT[date.getUTCMonth()]}`;
 }
+
+// A day and month without the weekday, for a date further out: "12 Jan".
+export function formatDayMonth(dateKey: string): string {
+  const date = new Date(`${dateKey}T00:00:00Z`);
+  return `${date.getUTCDate()} ${MONTH_SHORT[date.getUTCMonth()]}`;
+}

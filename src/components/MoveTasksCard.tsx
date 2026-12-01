@@ -28,12 +28,12 @@ interface Props {
   onDismiss: () => void;
 }
 
-// A Today card that moves tasks to other days, folded into one slim row ("4 tasks
-// carried over · Review") so it doesn't push the list off the first screen. Used by
-// the "I didn't do it" rollover and Rescue my day. Review opens each task with the
+// A Today card that moves tasks to other days, folded into one slim row ("Move 2
+// tasks · Review") so it doesn't push the list off the first screen. Used by
+// Rescue my day. Review opens each task with the
 // day PaceTasks would move it to, each changeable. Nothing is saved until "Apply
 // changes"; "Not now" hides it until tomorrow. Purely presentational — the
-// proposals come from useRollover and useRescue.
+// proposals come from useRescue.
 export function MoveTasksCard({ summary, subtitle, icon, choices, saving, onChangeDestination, onApply, onDismiss }: Props) {
   const { theme } = useTheme();
   const styles = useStyles();

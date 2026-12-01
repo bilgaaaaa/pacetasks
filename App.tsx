@@ -1,5 +1,5 @@
-import React, { useMemo, useRef } from "react";
-import { ActivityIndicator, Text, TouchableOpacity, View } from "react-native";
+import React, { useEffect, useMemo, useRef } from "react";
+import { ActivityIndicator, Linking, Text, TouchableOpacity, View } from "react-native";
 import { NavigationContainer, DarkTheme, DefaultTheme } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { StatusBar } from "expo-status-bar";
@@ -13,24 +13,38 @@ import { DESKFOCUS_LINK_PREFIX, DESKFOCUS_SETTINGS_PATH } from "./src/lib/widget
 import { ProProvider, usePro } from "./src/hooks/usePro";
 import { SettingsProvider } from "./src/hooks/useSettings";
 import { TasksProvider } from "./src/hooks/useTasks";
+import { useWindows, WindowsProvider } from "./src/hooks/useWindows";
 import { Button } from "./src/components/Button";
 import { SESSION_ERROR_HINT, SESSION_ERROR_TITLE, SESSION_RETRY_LABEL } from "./src/lib/sessionCopy";
-import { TaskListScreen } from "./src/screens/TaskListScreen";
-import { StatsScreen } from "./src/screens/StatsScreen";
-import { SettingsScreen } from "./src/screens/SettingsScreen";
-import { DeskfocusScreen } from "./src/screens/DeskfocusScreen";
+import { TAB_PLAN, TAB_TODAY, TAB_TODO } from "./src/lib/windowCopy";
+import { TodayScreen } from "./src/screens/TodayScreen";
+import { PlanScreen } from "./src/screens/PlanScreen";
+import { TodoScreen } from "./src/screens/TodoScreen";
 import { Language, t } from "./src/i18n";
 
 const Tab = createBottomTabNavigator();
 
-// DeskFocus is the iPhone widget, so its tab exists only where the widget does.
+// DeskFocus is the iPhone widget, so its link exists only where the widget does.
 const hasDeskfocus = isFocusBridgeAvailable();
 
-// The widget's gear opens pacetasks://deskfocus-settings, which lands on the DeskFocus tab.
-const LINKING = {
-  prefixes: [DESKFOCUS_LINK_PREFIX],
-  config: { screens: { DeskFocus: DESKFOCUS_SETTINGS_PATH } },
-};
+const DESKFOCUS_SETTINGS_URL = DESKFOCUS_LINK_PREFIX + DESKFOCUS_SETTINGS_PATH;
+
+// The widget's gear opens pacetasks://deskfocus-settings: the Settings window on
+// Calendars and widget, whether the link started the app or reached it while open.
+function DeskfocusSettingsLink() {
+  const { openSettings } = useWindows();
+  useEffect(() => {
+    const handle = (url: string | null | undefined) => {
+      if (url?.startsWith(DESKFOCUS_SETTINGS_URL)) openSettings("calendars");
+    };
+    Linking.getInitialURL()
+      .then(handle)
+      .catch((e) => console.warn("[App] reading the opening link failed", e));
+    const subscription = Linking.addEventListener("url", ({ url }) => handle(url));
+    return () => subscription.remove();
+  }, [openSettings]);
+  return null;
+}
 
 // Text-only pill tab bar matching the design: a single rounded bar, the
 // active tab shown as a filled ink pill, inactive tabs plain secondary text.
@@ -100,12 +114,12 @@ function ProPaywall() {
 
 // Waits for the anonymous Supabase session and the saved appearance, loads the
 // user's settings, tasks and Pro status once (SettingsProvider, TasksProvider, ProProvider), then wires the
-// tabs (Today / Pace / DeskFocus on iPhone / Settings) behind the pill tab bar.
+// tabs (Today / Plan / To do) behind the pill tab bar, with the Profile and Settings windows over them.
 // A newer App Store version is offered on top, once the app is ready.
 function AppContent() {
   const { theme, language, appearanceLoaded } = useTheme();
   // A language change rebuilds the screens so every text switches at once. It can
-  // only happen in Settings, so that is where the rebuilt app opens.
+  // only happen in Settings, so the rebuilt app opens with the Settings window.
   const shownLanguage = useRef<Language | null>(null);
   const languageChanged = useRef(false);
   if (appearanceLoaded && shownLanguage.current !== language) {
@@ -157,25 +171,23 @@ function AppContent() {
     <SettingsProvider userId={userId}>
       <TasksProvider userId={userId}>
         <ProProvider userId={userId}>
-          <NavigationContainer key={language} theme={navigationTheme} linking={hasDeskfocus ? LINKING : undefined}>
-            <StatusBar style={theme.isDark ? "light" : "dark"} />
-            <Tab.Navigator
-              initialRouteName={languageChanged.current ? "Settings" : "Tasks"}
-              screenOptions={{ headerShown: false }}
-              tabBar={(props) => <PillTabBar {...props} />}
-            >
-              <Tab.Screen name="Tasks" options={{ tabBarLabel: t("Today") }}>
-                {() => <TaskListScreen userId={userId} />}
-              </Tab.Screen>
-              <Tab.Screen name="Stats" options={{ tabBarLabel: t("Pace") }}>
-                {() => <StatsScreen />}
-              </Tab.Screen>
-              {hasDeskfocus && <Tab.Screen name="DeskFocus" component={DeskfocusScreen} options={{ tabBarLabel: "DeskFocus" }} />}
-              <Tab.Screen name="Settings" options={{ tabBarLabel: t("Settings") }}>
-                {() => <SettingsScreen userId={userId} session={session} />}
-              </Tab.Screen>
-            </Tab.Navigator>
-          </NavigationContainer>
+          <WindowsProvider key={language} session={session} openSettingsFirst={languageChanged.current}>
+            <NavigationContainer theme={navigationTheme}>
+              <StatusBar style={theme.isDark ? "light" : "dark"} />
+              <Tab.Navigator
+                initialRouteName="Today"
+                screenOptions={{ headerShown: false }}
+                tabBar={(props) => <PillTabBar {...props} />}
+              >
+                <Tab.Screen name="Today" options={{ tabBarLabel: t(TAB_TODAY) }}>
+                  {() => <TodayScreen userId={userId} />}
+                </Tab.Screen>
+                <Tab.Screen name="Plan" component={PlanScreen} options={{ tabBarLabel: t(TAB_PLAN) }} />
+                <Tab.Screen name="Todo" component={TodoScreen} options={{ tabBarLabel: t(TAB_TODO) }} />
+              </Tab.Navigator>
+            </NavigationContainer>
+            {hasDeskfocus && <DeskfocusSettingsLink />}
+          </WindowsProvider>
           <UpdateSheet update={appUpdate.update} onUpdateNow={appUpdate.updateNow} onLater={appUpdate.later} />
           <ProPaywall />
         </ProProvider>

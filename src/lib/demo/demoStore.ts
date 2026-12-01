@@ -158,9 +158,9 @@ function taskFromDraft(draft: TaskDraft): Task {
     repeat_rule: draft.repeat_rule ?? null,
     repeat_anchor: draft.repeat_rule ? draft.due_date ?? toLocalDateKey(new Date()) : null,
     repeat_source_id: null,
-    planned_date: null,
-    planned_part: null,
-    place_need: "anywhere",
+    planned_date: draft.planned_date ?? null,
+    planned_part: draft.planned_part ?? null,
+    place_need: draft.place_need ?? "anywhere",
     someday_until: null,
   };
 }
@@ -200,14 +200,15 @@ function buildSeedTasks(): Task[] {
     }
   }
 
+  // Planned for today, set for today, or waiting in To do (a deadline and an undated task).
   const today: TaskDraft[] = [
-    { title: "Morning run", estimated_minutes: 30, timing: "before_work", category: "health", energy_level: "high" },
+    { title: "Morning run", estimated_minutes: 30, timing: "before_work", category: "health", energy_level: "high", planned_date: todayKey },
     { title: "Call the dentist", estimated_minutes: 5, category: "health", due_date: todayKey, due_kind: "on", energy_level: "low" },
-    { title: "Deep work: PaceTasks AI layer", estimated_minutes: 50, category: "personal", scheduled_time: "20:00", energy_level: "high" },
+    { title: "Deep work: PaceTasks AI layer", estimated_minutes: 50, category: "personal", scheduled_time: "20:00", energy_level: "high", planned_date: todayKey },
     { title: "Renew bike insurance", estimated_minutes: 15, category: "personal", due_date: addDays(todayKey, 3), due_kind: "by" },
-    { title: "Groceries", estimated_minutes: 25, timing: "after_work", category: "shopping", energy_level: "medium" },
-    { title: "Pay the phone bill", estimated_minutes: 3, category: "home", energy_level: "low" },
-    { title: "Reply to Marco", estimated_minutes: 10, category: "work", energy_level: "low" },
+    { title: "Groceries", estimated_minutes: 25, timing: "after_work", category: "shopping", energy_level: "medium", planned_date: todayKey },
+    { title: "Pay the phone bill", estimated_minutes: 3, category: "home", energy_level: "low", planned_date: todayKey },
+    { title: "Reply to Marco", estimated_minutes: 10, category: "work", energy_level: "low", planned_date: todayKey },
     { title: "Plan the weekend trip", estimated_minutes: 30, category: "personal", flexible: true, energy_level: "medium" },
   ];
   today.forEach((draft, i) => {

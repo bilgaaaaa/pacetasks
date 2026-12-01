@@ -1,10 +1,18 @@
 import { buildPaceModel } from "../pace";
 import { RESCUE_POLICY, planRescue } from "../rescue";
 import type { RescueContext } from "../rescue";
-import { makeTask } from "../testing/makeTask";
+import { makeTask as baseTask } from "../testing/makeTask";
+import { taskDay } from "../todayTasks";
 import type { Task } from "../task";
 
 const TODAY = "2026-11-16";
+
+// A task the user put on Today: undated and deadline tasks are planned for today,
+// the way they used to show there; a task with a fixed day keeps that day.
+function makeTask(overrides: Parameters<typeof baseTask>[0] = {}) {
+  const task = baseTask(overrides);
+  return taskDay(task) === null && !("planned_date" in overrides) ? { ...task, planned_date: TODAY } : task;
+}
 
 function makeContext(overrides: Partial<RescueContext> = {}): RescueContext {
   return { todayKey: TODAY, timeOfDay: "20:00", energy: "medium", currentTiming: "after_work", ...overrides };

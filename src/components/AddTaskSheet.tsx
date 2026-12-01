@@ -23,14 +23,16 @@ import { DEFAULT_REMINDER_MINUTES, REMINDER_OFFSETS, taskReminderMoment } from "
 import { makeStyles, useTheme } from "../hooks/useTheme";
 import { EnergyLevel, Task, TaskDraft, TaskPatch, TaskTiming } from "../lib/types";
 import { CATEGORIES, categoryColor, getCategory } from "../lib/categories";
-import { TIMING_LABELS } from "../lib/taskSections";
+import { TIMING_LABELS } from "../lib/timingLabels";
 import { ANY_ENERGY_LABEL, ENERGY_OPTIONS, energyLabel } from "../lib/energy";
 import {
+  AddTarget,
   DEFAULT_DUE_CHOICE,
   DueChoice,
   dueChoiceLabel,
   dueChoiceOfTask,
   dueChoiceSummary,
+  plannedDateForNewTask,
   resolveDueChoice,
 } from "../lib/dueOptions";
 import { formatDueLabel } from "../lib/dueLabel";
@@ -96,7 +98,7 @@ interface Props {
   workStartHour: number; // picks "before work"/"after work" from a chosen time
   workEndHour: number;
   taskRemindersEnabled: boolean; // the Settings switch; the sheet says so when it is off
-  plannedDayKey: string | null; // a later day shown on Today: new tasks and usuals are set for it
+  target: AddTarget; // opened from Today (new tasks are planned for today) or from To do (they wait there)
   onAdd: (draft: TaskDraft) => Promise<Task | undefined>; // undefined when saving failed
   onUndo: (taskId: string) => Promise<boolean>; // false when the delete failed
   onSave: (taskId: string, patch: TaskPatch) => Promise<boolean>; // saves an edit; false when it failed
@@ -118,7 +120,7 @@ export function AddTaskSheet({
   workStartHour,
   workEndHour,
   taskRemindersEnabled,
-  plannedDayKey,
+  target,
   onAdd,
   onUndo,
   onSave,
@@ -154,14 +156,11 @@ export function AddTaskSheet({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // A later day being planned on Today is where a new task goes until another day is picked.
-  const plannedDue: DueChoice = plannedDayKey ? { kind: "day", dateKey: plannedDayKey } : DEFAULT_DUE_CHOICE;
-
   const resetDraft = () => {
     setTitle("");
     setMinutes(TASK_LIMITS.defaultEstimatedMinutes);
     setTiming("anytime");
-    setDue(plannedDue);
+    setDue(DEFAULT_DUE_CHOICE);
     setRepeat(null);
     setCategory(null);
     setEnergy(null);
@@ -199,7 +198,7 @@ export function AddTaskSheet({
     setAddedKeys([]);
     setLastAdded(null);
     setError(null);
-  }, [visible, editing?.id, plannedDayKey]);
+  }, [visible, editing?.id]);
 
   // The reminder panel says up front when notifications are off for the app.
   useEffect(() => {
@@ -211,8 +210,6 @@ export function AddTaskSheet({
 
   const now = new Date();
   const todayKey = toLocalDateKey(now);
-  // "Tomorrow", "Thu", "2 Nov": named on the usuals while a later day is being planned.
-  const plannedDayLabel = plannedDayKey ? formatDueLabel(plannedDayKey, "on", todayKey) : null;
   const trimmedTitle = title.trim();
   const exactMatch = trimmedTitle ? findExactMatch(history, title) : undefined;
   const suggestions = trimmedTitle && !exactMatch ? findMatches(history, title, 3) : [];
@@ -371,6 +368,7 @@ export function AddTaskSheet({
   const addUsual = (rhythm: TaskRhythm) => {
     // An added usual stays added until Undo: a second tap must not create a duplicate.
     if (saving || addedKeys.includes(rhythm.key)) return;
+    const usualDue = resolveDueChoice(DEFAULT_DUE_CHOICE, todayKey);
     save(
       {
         title: rhythm.title,
@@ -378,10 +376,11 @@ export function AddTaskSheet({
         timing: rhythm.timing,
         category: rhythm.category,
         energy_level: findExactMatch(history, rhythm.title)?.energyLevel ?? null,
-        ...resolveDueChoice(plannedDue, todayKey),
+        ...usualDue,
+        planned_date: plannedDateForNewTask(target, usualDue, todayKey),
         source: "app",
       },
-      dueChoiceSummary(plannedDue, todayKey)
+      dueChoiceSummary(DEFAULT_DUE_CHOICE, todayKey)
     );
   };
 
@@ -436,7 +435,10 @@ export function AddTaskSheet({
       await saveEdit(editing, editPatch(editing, fields));
       return;
     }
-    const saved = await save({ ...fields, source: "app" }, dueChoiceSummary(due, todayKey));
+    const saved = await save(
+      { ...fields, planned_date: plannedDateForNewTask(target, resolvedDue, todayKey), source: "app" },
+      dueChoiceSummary(due, todayKey)
+    );
     if (saved) {
       // Cleared for the next thought: usuals and Undo are back in view.
       Keyboard.dismiss();
@@ -672,7 +674,8 @@ export function AddTaskSheet({
   };
 
   // Usuals only while nothing is typed or open, so the pop-up stays small.
-  const showUsuals = !editing && !trimmedTitle && panel === null;
+  // Usuals are things done most days, so they are offered where the day is planned: on Today.
+  const showUsuals = target === "today" && !editing && !trimmedTitle && panel === null;
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} onDismiss={onDismissed}>
@@ -789,11 +792,7 @@ export function AddTaskSheet({
 
             {showUsuals && shownUsuals.length > 0 && (
               <View style={styles.usuals}>
-                <Text style={styles.sectionTitle}>
-                  {plannedDayLabel
-                    ? t("YOUR USUALS · ONE TAP ADDS FOR {0}", plannedDayLabel.toUpperCase())
-                    : t("YOUR USUALS · ONE TAP ADDS FOR TODAY")}
-                </Text>
+                <Text style={styles.sectionTitle}>{t("YOUR USUALS · ONE TAP ADDS FOR TODAY")}</Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.usualRow} keyboardShouldPersistTaps="handled">
                   {shownUsuals.map((rhythm) => {
                     const added = addedKeys.includes(rhythm.key);
@@ -807,11 +806,7 @@ export function AddTaskSheet({
                         disabled={saving || added}
                         accessibilityState={{ disabled: saving || added }}
                         accessibilityLabel={
-                          plannedDayLabel
-                            ? added
-                              ? t("{0}, added for {1}", rhythm.title, plannedDayLabel)
-                              : t("Add {0} for {1}. {2} min, {3}", rhythm.title, plannedDayLabel, usualMinutesOf(rhythm), describeLastDone(rhythm))
-                            : added
+                          added
                             ? t("{0}, added for today", rhythm.title)
                             : t("Add {0} for today. {1} min, {2}", rhythm.title, usualMinutesOf(rhythm), describeLastDone(rhythm))
                         }

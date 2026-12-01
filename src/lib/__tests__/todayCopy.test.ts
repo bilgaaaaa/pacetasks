@@ -1,4 +1,6 @@
-import { dayEyebrow, dayTitle, emptyFilterMessage, greetingForHour, planTitle, totalsLine } from "../todayCopy";
+import { setLanguage } from "../../i18n";
+import { tr } from "../../i18n/tr";
+import { dayEyebrow, greetingForHour, PART_TITLES, totalsLine, WHAT_NOW_LABEL } from "../todayCopy";
 
 describe("todayCopy", () => {
   it("greets by the part of the day, with a calm line late at night", () => {
@@ -13,23 +15,28 @@ describe("todayCopy", () => {
     expect(totalsLine(0, 0)).toBe("Nothing left for today");
   });
 
-  it("explains an empty filter", () => {
-    expect(emptyFilterMessage("due")).toBe("Nothing is due today.");
-    expect(emptyFilterMessage("quick")).toMatch(/No quick wins/);
-  });
-
-  it("titles a day by the greeting on today, otherwise by which day it is", () => {
-    expect(dayTitle("2026-10-14", "2026-10-14", 9)).toBe("Good morning");
-    expect(dayTitle("2026-10-15", "2026-10-14", 9)).toBe("Tomorrow");
-    expect(dayTitle("2026-10-13", "2026-10-14", 9)).toBe("Yesterday");
-    expect(dayTitle("2026-10-16", "2026-10-14", 9)).toBe("Friday");
-  });
-
-  it("names the plan for today and tomorrow, and keeps it short for other days", () => {
-    expect(planTitle("2026-10-14", "2026-10-14")).toBe("Today's plan");
-    expect(planTitle("2026-10-15", "2026-10-14")).toBe("Tomorrow's plan");
-    expect(planTitle("2026-10-13", "2026-10-14")).toBe("The plan");
-    expect(planTitle("2026-10-17", "2026-10-14")).toBe("The plan");
+  it("names the parts of the day in English, Italian and Turkish", () => {
+    expect([PART_TITLES.morning, PART_TITLES.afternoon, PART_TITLES.evening, PART_TITLES.anytime]).toEqual([
+      "Morning",
+      "Afternoon",
+      "Evening",
+      "Any time",
+    ]);
+    setLanguage("it");
+    expect([PART_TITLES.morning, PART_TITLES.afternoon, PART_TITLES.evening, PART_TITLES.anytime]).toEqual([
+      "Mattina",
+      "Pomeriggio",
+      "Sera",
+      "In qualsiasi momento",
+    ]);
+    setLanguage("en");
+    expect([tr.Morning, tr.Afternoon, tr.Evening, tr["Any time"], tr[WHAT_NOW_LABEL]]).toEqual([
+      "Sabah",
+      "Öğleden sonra",
+      "Akşam",
+      "Herhangi bir zaman",
+      "Şimdi ne?",
+    ]);
   });
 
   it("labels the shown day over the title", () => {

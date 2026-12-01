@@ -1,8 +1,16 @@
 import { EMPTY_PACE_MODEL, buildPaceModel } from "@domain/pace";
-import { makeTask } from "@domain/testing/makeTask";
+import { makeTask as baseTask } from "@domain/testing/makeTask";
+import { taskDay } from "@domain/todayTasks";
 import { completionsToApply, parseWidgetCompletions, WIDGET_TASK_LIMIT, widgetPaceTasks } from "../deskfocusWidget";
 
 const TODAY = "2026-11-05";
+
+// A task the user put on Today: undated and deadline tasks are planned for today,
+// the way they used to show there; a task with a fixed day keeps that day.
+function makeTask(overrides: Parameters<typeof baseTask>[0] = {}) {
+  const task = baseTask(overrides);
+  return taskDay(task) === null && !("planned_date" in overrides) ? { ...task, planned_date: TODAY } : task;
+}
 
 describe("widgetPaceTasks", () => {
   it("gives the widget each task's length at the learned pace", () => {
@@ -22,16 +30,16 @@ describe("widgetPaceTasks", () => {
     expect(sent).toMatchObject({ id: "gym", estimatedMinutes: 70 });
   });
 
-  it("sends today's open tasks in the Today list's order, with only the fields the widget reads", () => {
+  it("sends today's open tasks in the Today list's order (morning, afternoon, evening, any time), with only the fields the widget reads", () => {
     const tasks = [
       makeTask({ id: "after", title: "Gym", timing: "after_work", estimated_minutes: 45 }),
       makeTask({ id: "before", title: "Walk Bruno", timing: "before_work", scheduled_time: "07:30" }),
       makeTask({ id: "anytime", title: "Call the bank", timing: "anytime", due_date: TODAY, due_kind: "on" }),
     ];
     expect(widgetPaceTasks(tasks, TODAY, EMPTY_PACE_MODEL)).toEqual([
-      { id: "before", title: "Walk Bruno", estimatedMinutes: 5, scheduledTime: "07:30", dueDate: null, dueKind: null },
-      { id: "anytime", title: "Call the bank", estimatedMinutes: 5, scheduledTime: null, dueDate: TODAY, dueKind: "on" },
-      { id: "after", title: "Gym", estimatedMinutes: 45, scheduledTime: null, dueDate: null, dueKind: null },
+      { id: "before", title: "Walk Bruno", estimatedMinutes: 5, scheduledTime: "07:30", dueDate: null, dueKind: null, plannedDate: TODAY },
+      { id: "after", title: "Gym", estimatedMinutes: 45, scheduledTime: null, dueDate: null, dueKind: null, plannedDate: TODAY },
+      { id: "anytime", title: "Call the bank", estimatedMinutes: 5, scheduledTime: null, dueDate: TODAY, dueKind: "on", plannedDate: null },
     ]);
   });
 

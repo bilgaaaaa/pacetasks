@@ -1,6 +1,6 @@
 -- pgTAP tests for public.create_task. Run with `npx supabase test db` (needs the local stack: `npx supabase start`).
 begin;
-select plan(21);
+select plan(23);
 
 insert into auth.users (id) values
   ('11111111-1111-1111-1111-111111111111'),
@@ -82,6 +82,17 @@ select throws_ok(
 select throws_ok(
   $$ select public.create_task('{"title": "x", "window_end": "18:00", "reminder_minutes_before": 10}') $$,
   '23514', null, 'rejects a reminder on a "before" window, which has no start'
+);
+
+select is(
+  (select planned_date || ' ' || planned_part || ' ' || place_need from public.create_task(
+    '{"title": "walk bruno", "planned_date": "2026-12-02", "planned_part": "evening", "place_need": "home"}')),
+  '2026-12-02 evening home',
+  'keeps the planned day, part and place from the draft'
+);
+select throws_ok(
+  $$ select public.create_task('{"title": "x", "planned_part": "evening"}') $$,
+  '23514', null, 'rejects a planned part without a planned day'
 );
 
 -- User 2 must not see user 1's tasks.

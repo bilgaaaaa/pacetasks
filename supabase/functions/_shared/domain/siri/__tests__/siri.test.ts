@@ -8,10 +8,18 @@ import {
   siriLanguage,
   todaySpeech,
 } from "../siriSpeech";
-import { makeTask } from "../../testing/makeTask";
+import { makeTask as baseTask } from "../../testing/makeTask";
+import { taskDay } from "../../todayTasks";
 import { toLocalTimeOfDay } from "../../dates";
 
 const TODAY = "2026-09-28";
+
+// A task the user put on Today: undated and deadline tasks are planned for today,
+// the way they used to show there; a task with a fixed day keeps that day.
+function makeTask(overrides: Parameters<typeof baseTask>[0] = {}) {
+  const task = baseTask(overrides);
+  return taskDay(task) === null && !("planned_date" in overrides) ? { ...task, planned_date: TODAY } : task;
+}
 
 function moment(overrides: Partial<SiriMoment> = {}): SiriMoment {
   return { todayKey: TODAY, timeOfDay: "18:00", currentTiming: "after_work", language: "en", ...overrides };

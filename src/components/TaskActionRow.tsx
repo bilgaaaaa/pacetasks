@@ -14,12 +14,12 @@ interface Props {
   onAction: (task: Task) => void;
   onEdit: (task: Task) => void; // tapping the title opens the task to change it
   onDelete: (taskId: string) => void; // called only after the user confirmed
+  note?: string | null; // one more detail after the length, e.g. "back on 12 Jan"
 }
 
-// A task that is off the Today list (parked, or set for a later day): its title
-// (tap to edit), one pill to bring it onto Today, and a small trash that asks before deleting.
-// Shared by the Someday and Upcoming sheets so both behave the same.
-export function TaskActionRow({ task, actionLabel, onAction, onEdit, onDelete }: Props) {
+// A parked task: its title (tap to edit), one pill to bring it back, and a small
+// trash that asks before deleting. Used by To do's Someday section.
+export function TaskActionRow({ task, actionLabel, onAction, onEdit, onDelete, note = null }: Props) {
   const { theme } = useTheme();
   const styles = useStyles();
   return (
@@ -35,6 +35,7 @@ export function TaskActionRow({ task, actionLabel, onAction, onEdit, onDelete }:
         </Text>
         <Text style={styles.meta} numberOfLines={1}>
           {taskDetailLine(task.category ? getCategory(task.category).label : null, task.estimated_minutes)}
+          {note ? ` · ${note}` : ""}
         </Text>
       </TouchableOpacity>
       <TouchableOpacity
