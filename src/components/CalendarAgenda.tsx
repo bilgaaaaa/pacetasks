@@ -7,21 +7,24 @@ import { t } from "../i18n";
 interface Props {
   items: CalendarItem[];
   onCompleteReminder: (item: CalendarItem) => void;
+  showHeader?: boolean; // false inside a part of the day, which already has its own heading
 }
 
-// The shown day's calendar events and reminders on Today, under their own heading so they never mix with
-// PaceTasks tasks. Each row carries its calendar's color; a reminder's circle checks it off in Reminders.
-export function CalendarAgenda({ items, onCompleteReminder }: Props) {
+// Today's calendar events and reminders: the all-day and untimed ones under their own heading, the timed ones
+// inside their part of the day, so they never mix with PaceTasks tasks. Each row carries its calendar's color; a reminder's circle checks it off in Reminders.
+export function CalendarAgenda({ items, onCompleteReminder, showHeader = true }: Props) {
   const styles = useStyles();
   if (items.length === 0) return null;
   return (
     <View>
-      <View style={styles.header}>
-        <Text style={styles.title} accessibilityRole="header">
-          {t("Calendar")}
-        </Text>
-        <Text style={styles.meta}>{items.length}</Text>
-      </View>
+      {showHeader && (
+        <View style={styles.header}>
+          <Text style={styles.title} accessibilityRole="header">
+            {t("Calendar")}
+          </Text>
+          <Text style={styles.meta}>{items.length}</Text>
+        </View>
+      )}
       {items.map((item) => {
         const time = calendarItemTime(item);
         const details = [time, item.calendarTitle].filter(Boolean).join(" · ");

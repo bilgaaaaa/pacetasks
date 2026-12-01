@@ -32,8 +32,6 @@ import { reviveSession } from "../../lib/supabase";
 import { formatTimeOfDay, parseTimeOfDay } from "../../lib/timeFormat";
 import { ACCENT_OPTIONS, buildTheme, PALETTE_OPTIONS, PaletteId, paletteUsesAccent } from "../../lib/theme";
 import {
-  GROUP_BY_LABELS,
-  GROUP_BY_OPTIONS,
   QUICK_WIN_LIMITS,
   THEME_MODES,
   THEME_MODE_LABELS,
@@ -66,7 +64,7 @@ function themePreviews(palette: PaletteId): Record<ThemeMode, [PreviewColors, Pr
 }
 
 // The Settings window's own settings: language and "Make it yours" (theme,
-// accent, Today's sections, quick-win size, the calendar on Today — saved on this
+// accent, quick-win size, the calendar on Today — saved on this
 // phone), the work schedule (feeds the before/after-work labels), the
 // reminders, the timer sound and the completion tap (see src/lib/haptics.ts and
 // src/hooks/useTimerAlert.ts), Brain Dump auto-create and the Focus timer length.
@@ -241,30 +239,7 @@ export function GeneralSettings({ userId }: Props) {
       )}
 
       <View style={styles.card}>
-        <Text style={styles.cardTitle}>{t("Sections on Today")}</Text>
-        <Text style={styles.cardSubtitle}>{t("You can also switch this right on the Today screen.")}</Text>
-        <View accessibilityRole="radiogroup" accessibilityLabel={t("Group Today by")}>
-          {GROUP_BY_OPTIONS.map((option) => {
-            const isActive = appearance.groupBy === option;
-            return (
-              <TouchableOpacity
-                key={option}
-                style={[styles.radioRow, isActive && styles.radioRowActive]}
-                onPress={() => updateAppearance({ groupBy: option })}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: isActive }}
-              >
-                <View style={[styles.radioOuter, isActive && styles.radioOuterActive]}>
-                  {isActive && <View style={styles.radioInner} />}
-                </View>
-                <View style={styles.radioText}>
-                  <Text style={styles.radioTitle}>{GROUP_BY_LABELS[option].label}</Text>
-                  <Text style={styles.radioHint}>{GROUP_BY_LABELS[option].hint}</Text>
-                </View>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+        <Text style={styles.cardTitle}>{t("Quick wins")}</Text>
         <Stepper
           label={t("A quick win is up to")}
           value={appearance.quickWinMinutes}

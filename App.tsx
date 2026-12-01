@@ -17,7 +17,7 @@ import { useWindows, WindowsProvider } from "./src/hooks/useWindows";
 import { Button } from "./src/components/Button";
 import { SESSION_ERROR_HINT, SESSION_ERROR_TITLE, SESSION_RETRY_LABEL } from "./src/lib/sessionCopy";
 import { TAB_PLAN, TAB_TODAY, TAB_TODO } from "./src/lib/windowCopy";
-import { TaskListScreen } from "./src/screens/TaskListScreen";
+import { TodayScreen } from "./src/screens/TodayScreen";
 import { PlanScreen } from "./src/screens/PlanScreen";
 import { TodoScreen } from "./src/screens/TodoScreen";
 import { Language, t } from "./src/i18n";
@@ -180,7 +180,7 @@ function AppContent() {
                 tabBar={(props) => <PillTabBar {...props} />}
               >
                 <Tab.Screen name="Today" options={{ tabBarLabel: t(TAB_TODAY) }}>
-                  {() => <TaskListScreen userId={userId} />}
+                  {() => <TodayScreen userId={userId} />}
                 </Tab.Screen>
                 <Tab.Screen name="Plan" component={PlanScreen} options={{ tabBarLabel: t(TAB_PLAN) }} />
                 <Tab.Screen name="Todo" component={TodoScreen} options={{ tabBarLabel: t(TAB_TODO) }} />

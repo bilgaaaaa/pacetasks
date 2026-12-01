@@ -1,4 +1,4 @@
-import { destinationLabel, reasonLabel, rolloverSummary, ROLLOVER_DESTINATION_OPTIONS } from "../rolloverCopy";
+import { destinationLabel, reasonLabel, ROLLOVER_DESTINATION_OPTIONS } from "../rolloverCopy";
 
 describe("rolloverCopy", () => {
   it("offers every destination with a label", () => {
@@ -10,10 +10,5 @@ describe("rolloverCopy", () => {
     expect(reasonLabel("deadline_passed")).toBe("Deadline passed");
     expect(reasonLabel("fits_today")).toBeNull();
     expect(reasonLabel(null)).toBeNull();
-  });
-
-  it("counts the carried-over tasks", () => {
-    expect(rolloverSummary(1)).toBe("1 task carried over");
-    expect(rolloverSummary(4)).toBe("4 tasks carried over");
   });
 });

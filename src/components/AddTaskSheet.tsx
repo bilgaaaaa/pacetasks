@@ -23,7 +23,7 @@ import { DEFAULT_REMINDER_MINUTES, REMINDER_OFFSETS, taskReminderMoment } from "
 import { makeStyles, useTheme } from "../hooks/useTheme";
 import { EnergyLevel, Task, TaskDraft, TaskPatch, TaskTiming } from "../lib/types";
 import { CATEGORIES, categoryColor, getCategory } from "../lib/categories";
-import { TIMING_LABELS } from "../lib/taskSections";
+import { TIMING_LABELS } from "../lib/timingLabels";
 import { ANY_ENERGY_LABEL, ENERGY_OPTIONS, energyLabel } from "../lib/energy";
 import {
   AddTarget,

@@ -1,6 +1,9 @@
 // A day's calendar events and reminders for the Today screen, read by the DeskFocus bridge from the calendars
 // switched on in the widget's settings. Field names match CalendarItemPayload in
 // targets/deskfocus/_shared/CalendarItemsBridge.swift.
+import { DAY_PARTS } from "@domain/task";
+import type { DayPart } from "@domain/task";
+import { partForHour } from "@domain/dayParts";
 import { formatTimeOfDay } from "./timeFormat";
 import { t } from "../i18n";
 
@@ -64,4 +67,17 @@ export function calendarItemTime(item: CalendarItem): string {
   if (item.isAllDay) return item.kind === "event" ? t("All day") : "";
   if (item.startsAt === null) return "";
   return item.endsAt === null ? clockTime(item.startsAt) : `${clockTime(item.startsAt)}–${clockTime(item.endsAt)}`;
+}
+
+// Today's calendar split the way Today shows tasks: each timed item in the part of
+// the day it starts in, and all-day, untimed and night items together at the top.
+export function splitCalendarByPart(items: CalendarItem[]): { top: CalendarItem[]; parts: Record<DayPart, CalendarItem[]> } {
+  const parts = Object.fromEntries(DAY_PARTS.map((part) => [part, [] as CalendarItem[]])) as Record<DayPart, CalendarItem[]>;
+  const top: CalendarItem[] = [];
+  for (const item of items) {
+    const part = item.isAllDay || item.startsAt === null ? null : partForHour(new Date(item.startsAt).getHours());
+    if (part) parts[part].push(item);
+    else top.push(item);
+  }
+  return { top, parts };
 }

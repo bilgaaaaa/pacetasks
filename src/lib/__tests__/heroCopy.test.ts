@@ -1,12 +1,10 @@
 import { makeTask } from "@domain/testing/makeTask";
-import { dayHeroMessage, heroMessage, heroStart, HeroState } from "../heroCopy";
+import { heroStart, todayLine, TodayLineState } from "../heroCopy";
 
 const TODAY = "2026-09-28";
 
-const base: HeroState = {
+const base: TodayLineState = {
   count: 5,
-  quickWinCount: 0,
-  quickWinMinutes: 5,
   streakDays: 0,
   doneToday: false,
   allDone: false,
@@ -29,56 +27,23 @@ describe("heroStart", () => {
   });
 });
 
-describe("heroMessage", () => {
+describe("todayLine", () => {
   it("celebrates a finished day and invites a first task on an empty one", () => {
-    expect(heroMessage({ ...base, count: 0, allDone: true }).title).toBe("You did it.");
-    expect(heroMessage({ ...base, count: 0 }).title).toBe("A clean slate.");
+    expect(todayLine({ ...base, count: 0, allDone: true })).toBe("You did it.");
+    expect(todayLine({ ...base, count: 0 })).toBe("A clean slate.");
   });
 
   it("leads with a streak that today's first task would keep alive", () => {
-    expect(heroMessage({ ...base, streakDays: 3, quickWinCount: 2, start: "quick_win" })).toEqual({
-      title: "3 days in a row.",
-      body: "One task today keeps your streak alive.",
-    });
+    expect(todayLine({ ...base, streakDays: 3, start: "quick_win" })).toBe("3 days in a row.");
   });
 
   it("drops the streak line once a task is done today", () => {
-    expect(heroMessage({ ...base, streakDays: 4, doneToday: true }).title).toBe("One step at a time.");
+    expect(todayLine({ ...base, streakDays: 4, doneToday: true })).toBe("One step at a time.");
   });
 
-  it("says a task has been waiting when the first pick is overdue", () => {
-    expect(heroMessage({ ...base, quickWinCount: 2, start: "overdue" })).toEqual({
-      title: "Pick up where you left off.",
-      body: "Something has been waiting a little while. It's a good place to start.",
-    });
-  });
-
-  it("suggests a quick win with the real count and threshold when the first pick is one", () => {
-    expect(heroMessage({ ...base, quickWinCount: 2, start: "quick_win" }).body).toBe(
-      "2 tasks take 5 minutes or less. One is a great start."
-    );
-    expect(heroMessage({ ...base, quickWinCount: 1, quickWinMinutes: 3, start: "quick_win" }).body).toBe(
-      "1 task takes 3 minutes or less. One is a great start."
-    );
-  });
-
-  it("never promises a quick start when the first pick is a longer task", () => {
-    expect(heroMessage({ ...base, quickWinCount: 2 })).toEqual({
-      title: "One step at a time.",
-      body: "Pick one task and give it your full attention.",
-    });
-  });
-});
-
-describe("dayHeroMessage", () => {
-  it("plans a later day", () => {
-    expect(dayHeroMessage("2026-09-30", TODAY, 2, 0).title).toBe("Planned ahead.");
-    expect(dayHeroMessage("2026-09-30", TODAY, 0, 0).title).toBe("Nothing planned yet.");
-  });
-
-  it("looks back on an earlier day", () => {
-    expect(dayHeroMessage("2026-09-27", TODAY, 0, 3).body).toBe("You finished 3 tasks this day.");
-    expect(dayHeroMessage("2026-09-27", TODAY, 0, 1).body).toBe("You finished 1 task this day.");
-    expect(dayHeroMessage("2026-09-27", TODAY, 0, 0).title).toBe("A quiet day.");
+  it("follows the first pick: waiting, quick or longer", () => {
+    expect(todayLine({ ...base, start: "overdue" })).toBe("Pick up where you left off.");
+    expect(todayLine({ ...base, start: "quick_win" })).toBe("Start small, win big.");
+    expect(todayLine(base)).toBe("One step at a time.");
   });
 });

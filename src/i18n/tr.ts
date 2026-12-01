@@ -46,4 +46,19 @@ export const tr: Record<string, string> = {
   "Your tasks could not be loaded. {0}": "Görevlerin yüklenemedi. {0}",
   "Add a task…": "Görev ekle…",
   "Add a task": "Görev ekle",
+  // Plan my week: Today
+  Morning: "Sabah",
+  Afternoon: "Öğleden sonra",
+  Evening: "Akşam",
+  "Any time": "Herhangi bir zaman",
+  "What now?": "Şimdi ne?",
+  "Nothing on Today yet. Add a task below, or put one on today from To do.": "Bugün'de henüz bir şey yok. Aşağıdan görev ekle ya da Yapılacaklar'dan birini bugüne koy.",
+  "Quick wins": "Hızlı kazanımlar",
+  // Plan my week: Plan
+  "The next two weeks. Tap a task to move it.": "Önümüzdeki iki hafta. Taşımak için bir göreve dokun.",
+  "Nothing planned": "Planlanmış bir şey yok",
+  "Move to another day": "Başka bir güne taşı",
+  "Back to To do": "Yapılacaklar'a geri gönder",
+  "Today · {0}": "Bugün · {0}",
+  "Tomorrow · {0}": "Yarın · {0}",
 };

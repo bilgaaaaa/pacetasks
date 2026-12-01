@@ -128,29 +128,3 @@ export function selectSomedayDue(tasks: Task[], todayKey: string): Task[] {
 export function selectSomedayTasks(tasks: Task[]): Task[] {
   return tasks.filter((task) => task.status === "someday");
 }
-
-// One later day and the tasks set for it.
-export interface UpcomingDay {
-  dateKey: string; // "YYYY-MM-DD"
-  tasks: Task[];
-}
-
-// The tasks waiting for a later day, nearest day first and in timing order within
-// a day, so a list of coming days reads in the order they arrive.
-export function selectUpcomingTasks(tasks: Task[], todayKey: string): Task[] {
-  return tasks
-    .filter((task) => isUpcoming(task, todayKey))
-    .sort((a, b) => (taskDay(a) as string).localeCompare(taskDay(b) as string) || byTiming(a, b));
-}
-
-// Groups upcoming tasks (already ordered by selectUpcomingTasks) under their day.
-export function groupUpcomingByDay(upcoming: Task[]): UpcomingDay[] {
-  const days: UpcomingDay[] = [];
-  for (const task of upcoming) {
-    const dateKey = taskDay(task) as string;
-    const last = days[days.length - 1];
-    if (last?.dateKey === dateKey) last.tasks.push(task);
-    else days.push({ dateKey, tasks: [task] });
-  }
-  return days;
-}

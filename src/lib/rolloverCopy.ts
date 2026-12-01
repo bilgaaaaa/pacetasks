@@ -44,13 +44,3 @@ export function destinationLabel(destination: RolloverDestination): string {
 export function reasonLabel(reason: RescueReason | null): string | null {
   return reason ? REASON_LABELS[reason] : null;
 }
-
-// First line of the rollover review.
-export function rolloverSubtitle(): string {
-  return t("Here's where I'd move them. Change any, then apply.");
-}
-
-// The collapsed rollover row: "4 tasks carried over".
-export function rolloverSummary(taskCount: number): string {
-  return taskCount === 1 ? t("1 task carried over") : t("{0} tasks carried over", taskCount);
-}

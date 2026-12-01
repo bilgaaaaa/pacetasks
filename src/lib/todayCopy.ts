@@ -1,9 +1,8 @@
-import { daysBetween } from "@domain/dates";
-import type { TodayFilter } from "./taskSections";
+import type { DayPart } from "@domain/task";
 import { getLocale, localized, msg, t } from "../i18n";
 
-// UI copy for the Today header and filters. Counts come from summarizePending,
-// so every number shown is computed from the real pending list.
+// UI copy for the Today header and its sections. Counts come from the real
+// pending list, so every number shown is computed, never typed in.
 
 // Hours at which the greeting changes. The night (before 5) stays "Good evening":
 // someone still up at 1 am is ending their day, not starting it.
@@ -23,24 +22,6 @@ function localNoon(dayKey: string): Date {
   return new Date(`${dayKey}T12:00:00`);
 }
 
-// The big title over the list: the greeting on today, otherwise which day is shown ("Tomorrow", "Thursday").
-export function dayTitle(dayKey: string, todayKey: string, hour: number): string {
-  const offset = daysBetween(todayKey, dayKey);
-  if (offset === 0) return greetingForHour(hour);
-  if (offset === 1) return t("Tomorrow");
-  if (offset === -1) return t("Yesterday");
-  const weekday = localNoon(dayKey).toLocaleDateString(getLocale(), { weekday: "long" });
-  return weekday.charAt(0).toUpperCase() + weekday.slice(1);
-}
-
-// The one-list heading: "Today's plan", "Tomorrow's plan", otherwise "The plan" (the title above names the day).
-export function planTitle(dayKey: string, todayKey: string): string {
-  const offset = daysBetween(todayKey, dayKey);
-  if (offset === 0) return t("Today's plan");
-  if (offset === 1) return t("Tomorrow's plan");
-  return t("The plan");
-}
-
 // The small label over the title: "SUNDAY · OCTOBER 4".
 export function dayEyebrow(dayKey: string): string {
   const date = localNoon(dayKey);
@@ -56,23 +37,16 @@ export function totalsLine(count: number, totalMinutes: number): string {
   return t("{0} · about {1} min", tasks, totalMinutes);
 }
 
-export const TODAY_FILTER_LABELS: Record<TodayFilter, string> = localized({
-  all: msg("All"),
-  quick: msg("Quick wins"),
-  due: msg("Due today"),
+// Today's sections: the three parts of the day, then the tasks with no part.
+export const PART_TITLES: Record<DayPart | "anytime", string> = localized({
+  morning: msg("Morning"),
+  afternoon: msg("Afternoon"),
+  evening: msg("Evening"),
+  anytime: msg("Any time"),
 });
 
-// The grouping panel's heading, and the name VoiceOver reads for the button that opens it.
-export const GROUP_PANEL_TITLE = msg("Group the list");
+// The one button that opens the chooser for "Decide for me" and "Fit my time".
+export const WHAT_NOW_LABEL = msg("What now?");
 
-// Shown in place of the list when a filter leaves nothing.
-export function emptyFilterMessage(filter: TodayFilter): string {
-  switch (filter) {
-    case "quick":
-      return t("No quick wins right now. Everything left takes a bit longer.");
-    case "due":
-      return t("Nothing is due today.");
-    case "all":
-      return t("Tap “Add a task” below the moment something pops into your head.");
-  }
-}
+// Shown in place of the list when nothing is on Today.
+export const TODAY_EMPTY = msg("Nothing on Today yet. Add a task below, or put one on today from To do.");
