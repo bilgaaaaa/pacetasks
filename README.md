@@ -28,44 +28,41 @@ you compete only with your own past pace.
 
 ## What the app does
 
+The app has three tabs, **Today**, **Plan** and **To do**, and two buttons at
+the top of every tab: your **profile photo** (opens the Profile window) and the
+**gear** (opens the Settings window).
+
 ### Today
 
-- **Hero card** — an encouraging line taken from the real state of your day
-  ("2 tasks take 5 minutes or less. One is a great start."), the totals, and
-  one button: **Pick my next task**.
-- **Pick my next task** — opens two helpers. Neither uses AI.
+- **Today's tasks by part of the day** — Morning, Afternoon, Evening, then Any
+  time. A task is on Today when it is planned for today, or when its own fixed
+  day has come. A task with only a deadline waits in To do until you put it on
+  a day.
+- **Calendar** — the day's events and reminders (Apple, Google and every
+  account picked in Settings › Calendars and widget) sit in the part of the day
+  they start in; all-day ones on top. A reminder's circle checks it off in
+  Reminders. Settings can hide them.
+- **One line and one button** — a short line from the real state of your day,
+  and **What now?**, which opens two helpers. Neither uses AI.
   - **Decide for me** shows a single task: a quick win while there is one, then
     whatever matters most.
     **Done** logs how long it took and offers the next one; **Not now** skips it.
   - **Fit my time** asks how much time (5 min to 1 hour) and energy (low, normal,
     high) you have, then lists the tasks that fit back to back.
-- **Week strip** — the week at a glance, with a dot under each day that has
-  tasks dated there. Tap any day to show it in place of today, ‹ › for another
-  week: a later day lists what is set for it, and tasks added while it shows
-  are set for it; an earlier day lists what was finished. **Today** goes back.
-  Swiping the list sideways turns one day at a time: left for the next day,
-  right for the one before, up to three days either side of today. The list's
-  heading reads "Today's plan", "Tomorrow's plan" or "The plan".
-- **Calendars switch** — beside the greeting. Open: the day's events and
-  reminders (Apple, Google and every account picked in the DeskFocus tab) show
-  under their own heading next to the PaceTasks tasks; closed: only PaceTasks
-  tasks. A reminder's circle checks it off in Reminders.
-- **Carried over** — when earlier tasks are still open, one slim row
-  ("4 tasks carried over · Review") proposes where each should go: Today,
-  Tomorrow, the Weekend or Someday. Change any of them, then apply.
-- **Quick filters** — All, Quick wins, Due today. The filter button next to
-  them groups the list by size, place, category or time of day.
-- **Add a task** — the bar at the bottom opens a short sheet: one card with
+- **A new day** — planned tasks left unfinished go back to To do the first time
+  the app opens on a new day, and Today says how many, with **Plan them**.
+  Parked tasks with a "bring back on" day return to To do that day.
+- **Add a task** — the bar at the bottom (on Today and To do) opens a short sheet: one card with
   the name and a row of pills (**day**, **duration**, **time**, and a small
   options pill for part of the day, category and energy). Each pill opens its
   own panel under the card, one at a time. With the name still empty, **your
-  usuals** sit underneath: tasks you have done before, one tap to add (with
-  Undo). A name you have used before fills in its usual details.
+  usuals** sit underneath on Today: tasks you have done before, one tap to add
+  (with Undo). A name you have used before fills in its usual details. Added
+  from Today, a task is planned for today; added from To do, it waits there.
 - **When** — pick a day from the next seven, or open **Whole month** for any
-  later date. Or choose no exact day: **Any day** (stays on Today until done),
-  **This week** or **Next week** (a deadline on that week's Sunday). A task set
-  for one exact later day stays out of Today until that day; a task with a
-  deadline shows on Today right away, because it can be done any day before it.
+  later date. Or choose no exact day: **Any day**, **This week** or **Next
+  week** (a deadline on that week's Sunday). A task set for one exact later day
+  stays out of Today until that day.
 - **Start time and reminder** — the time pill sets an hour (arrows in
   5-minute steps, or one tap: In 1 hour, 09:00, 12:30, 18:00, 20:30) and a
   nudge before it starts (Off, at start, 5, 10, 15, 30 minutes or 1 hour; 10
@@ -84,51 +81,67 @@ you compete only with your own past pace.
   that opens a Pomodoro countdown. Finishing logs the real minutes.
 - **Quick wins** — tasks at or under your limit (5 minutes by default) get a
   highlighted pill.
-- **Weekly Reset** — a link at the foot of Today, shown when tasks need a
-  decision (overdue, moved twice or more, or undated for two weeks). It walks
-  through them one at a time.
-- **Someday** — park a task from its menu to take it out of your daily lists
-  without deleting it.
 - **Day cleared card** — appears once nothing is left, with today's count,
   minutes and streak.
 
-### DeskFocus (iPhone tab)
+### To do
 
-- **Accounts** — **Apple Calendar and Reminders**: one tap connects iCloud and
-  every calendar account on the iPhone. **Google Calendar** comes in through
-  the Google account added to the iPhone (Settings › Calendar › Accounts); the
-  tab shows which Google accounts are connected.
-- **Calendars and reminder lists** — every one, grouped by account, with a switch:
-  what the DeskFocus widget and Today's calendar switch show. Undated reminders on/off.
-- **Widget look and focus length** — glass and accent colors, and the length ▶ uses.
-  Colored glass always reads light on dark; **Clear glass** follows the iPhone's
-  light or dark mode, with the accent in a deeper shade on light backgrounds.
-- The gear on the widget opens this tab (`pacetasks://deskfocus-settings`).
+- **Everything not on a day yet** — deadlines this week first, then later
+  deadlines, then tasks with no deadline. Each row shows its length, its
+  deadline and **Home only** when it can only be done at home.
+- **Today** puts a task on today in one tap; its menu can **Pick a day**, mark
+  it **Needs home**, park it in **Someday** (or **Someday until…** a day, when
+  it comes back by itself) or delete it.
+- **Someday** — parked tasks, collapsed at the bottom; **Bring back** returns one.
+- **Weekly Reset** — a link at the foot of To do, shown when tasks need a
+  decision (overdue, moved twice or more, or undated for two weeks). It walks
+  through them one at a time.
 
-### Pace
+### Plan
 
-- **Your pace** — done today, minutes today, current and best streak, best day,
-  estimate accuracy, a 13-week heatmap and a per-day history.
-- **My Pace** — plain sentences about your own history: the hours in which you
-  finish most, your strongest weekday, whether tasks take longer than you
-  estimate. It stays quiet until you have completed 10 tasks.
+- **The next two weeks** — today first, each day with the tasks planned or set
+  for it. Tap a task to move it to another day, or to send a planned task back
+  to To do. (Week and month views and Plan my week come next.)
 
-### Settings
+### Profile window (photo button)
 
+- **Photo** — chosen from your library and kept only on this iPhone; it is
+  removed when you sign out or delete your data.
 - **Account (optional)** — the app works with no login. Creating an account
   asks for first name, last name and email, then for the code emailed
   to you: no password. On iPhone, **Continue with Apple** does the same in one tap. Your existing tasks stay. Email tips are a separate
   switch that starts off.
-- **Look** — theme (Match phone, Light, Dark) and colour theme (Sage, Pastel
-  Night, Sunny). Sage also lets you pick an accent. These are saved on the phone.
+- **Pro** — your plan and subscription.
+- **Your pace** — done today, minutes today, current and best streak, best day,
+  estimate accuracy, a 13-week heatmap and a per-day history. **My Pace** adds
+  plain sentences about your own history (best hours, strongest weekday,
+  estimates vs reality) once you have completed 10 tasks.
+- **Your data** — privacy policy, help and support, and **Delete account**
+  (or **Delete my data** before sign-up), which erases everything on the server.
+
+### Settings window (gear)
+
+- **Look** — language, theme (Match phone, Light, Dark) and colour theme (Sage,
+  Pastel Night, Sunny); Sage also lets you pick an accent. The quick-win size
+  and whether Today shows your calendar. These are saved on the phone.
 - **Reminders** — a **daily check-in** at the time you choose, sent only when
   tasks are still open and without a sound, and **task reminders**: the nudge
   picked on each task with a start time (one switch turns them all off). Both
   are scheduled on the phone and planned a few days ahead, so they stop by
   themselves if the app stays closed.
 - **Work schedule, timer chime, haptics, Pomodoro length.**
-- **Your data** — privacy policy, help and support, and **Delete account**
-  (or **Delete my data** before sign-up), which erases everything on the server.
+- **Calendars and widget** (iPhone) — connect **Apple Calendar and Reminders**
+  (iCloud and every calendar account on the iPhone; **Google Calendar** comes in
+  through the Google account added to the iPhone), pick which calendars and
+  reminder lists the DeskFocus widget and Today show, and the widget's glass,
+  accent and focus length. The gear on the widget opens the Settings window
+  here (`pacetasks://deskfocus-settings`).
+
+### DeskFocus widget and Mac app
+
+- Both follow the same rule as Today: a task counts for its planned day, else
+  its own fixed day; a task with only a deadline is not on any day until it is
+  planned.
 
 ### Behind the scenes
 
@@ -417,7 +430,7 @@ sender only delivers to members of the Supabase team. Set it in Supabase →
 ### PaceTasks Pro
 
 One Pro, bought on iPhone, unlocks PaceTasks and DeskFocus for Mac. On iPhone it covers Brain Dump, the
-Pace tab beyond today and Siri. Purchases go through RevenueCat with StoreKit. The
+pace history beyond today (Profile window) and Siri. Purchases go through RevenueCat with StoreKit. The
 RevenueCat app user ID is the PaceTasks (Supabase) user ID, so the Mac sees the same Pro once it signs in
 to that account.
 
@@ -534,7 +547,7 @@ design/store/              App Store screenshots and the script that builds them
 design/site/               Script that renders the website's link preview
 docs/                      Website for PaceTasks and DeskFocus (landing, privacy, terms, support) at pacetasks.bilgalog.dev
 mac/                       DeskFocus for Mac (Swift, XcodeGen): menu bar app, desktop widget, Sparkle updates; see mac/README.md
-src/screens/               TaskListScreen (Today), StatsScreen (Pace), SettingsScreen
+src/screens/               TodayScreen, PlanScreen, TodoScreen (the three tabs); the Profile and Settings windows live in src/components
 src/components/            Presentational pieces: sheets, cards, rows, buttons
 src/hooks/                 One hook per feature; all data access for a screen goes through these
 src/lib/                   Supabase client and API files, pure logic, UI copy, theme
