@@ -17,8 +17,7 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSSupportsLiveActivities": true,
-        "CFBundleAllowMixedLocalizations": true,
-        "NSPhotoLibraryUsageDescription": "PaceTasks doesn't use your photos. Apple requires this text because a system file component used by the app can open the photo library."
+        "CFBundleAllowMixedLocalizations": true
       },
       "entitlements": {
         "com.apple.security.application-groups": [
@@ -108,6 +107,14 @@
         {
           "microphonePermission": "PaceTasks listens while you say your tasks out loud in Brain Dump.",
           "speechRecognitionPermission": "PaceTasks turns what you say in Brain Dump into text."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "PaceTasks uses your photo only as your profile picture on this iPhone.",
+          "cameraPermission": false,
+          "microphonePermission": "PaceTasks listens while you say your tasks out loud in Brain Dump."
         }
       ],
       "expo-localization",

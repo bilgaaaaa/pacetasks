@@ -771,4 +771,9 @@ export const it: Record<string, string> = {
   "Calendars and widget": "Calendari e widget",
   "Calendar on Today": "Calendario in Oggi",
   "Show your calendar's events in their part of the day": "Mostra gli eventi del calendario nella loro parte della giornata",
+  // Plan my week: Profile window
+  "Choose a photo": "Scegli una foto",
+  "Change photo": "Cambia foto",
+  "Remove photo": "Rimuovi foto",
+  "Your photo stays on this iPhone.": "La tua foto resta su questo iPhone.",
 };

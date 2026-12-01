@@ -1,8 +1,10 @@
 import React, { createContext, ReactNode, useCallback, useContext, useMemo, useState } from "react";
 import { Session } from "@supabase/supabase-js";
+import { ProfileWindow } from "../components/ProfileWindow";
 import { SettingsWindow } from "../components/SettingsWindow";
 import { profileInitials } from "../lib/profileBadge";
 import { useAccount } from "./useAccount";
+import { useProfilePhoto } from "./useProfilePhoto";
 
 // Where the Settings window opens: at the top, or on Calendars and widget (the DeskFocus widget's gear).
 export type SettingsSection = "general" | "calendars";
@@ -32,6 +34,7 @@ interface Props {
 // loads the account once for both the Profile window and the profile button.
 export function WindowsProvider({ session, openSettingsFirst, children }: Props) {
   const account = useAccount(session);
+  const photo = useProfilePhoto(session?.user.id);
   const [settingsSection, setSettingsSection] = useState<SettingsSection | null>(openSettingsFirst ? "general" : null);
   const [profileOpen, setProfileOpen] = useState(false);
 
@@ -48,14 +51,15 @@ export function WindowsProvider({ session, openSettingsFirst, children }: Props)
 
   const initials = account.isSignedUp ? profileInitials(account.profile?.first_name, account.profile?.last_name) : null;
   const value = useMemo(
-    () => ({ openSettings, openProfile, profile: { photoUri: null, initials } }),
-    [openSettings, openProfile, initials]
+    () => ({ openSettings, openProfile, profile: { photoUri: photo.photoUri, initials } }),
+    [openSettings, openProfile, photo.photoUri, initials]
   );
 
   return (
     <WindowsContext.Provider value={value}>
       {children}
       <SettingsWindow section={settingsSection} userId={session?.user.id} onClose={() => setSettingsSection(null)} />
+      <ProfileWindow visible={profileOpen} account={account} photo={photo} onClose={() => setProfileOpen(false)} />
     </WindowsContext.Provider>
   );
 }

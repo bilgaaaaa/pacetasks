@@ -18,4 +18,10 @@ export const tr: Record<string, string> = {
   "Calendars and widget": "Takvimler ve widget",
   "Calendar on Today": "Bugün'de takvim",
   "Show your calendar's events in their part of the day": "Takvim etkinliklerini günün ilgili bölümünde göster",
+  // Plan my week: Profile window
+  "Choose a photo": "Fotoğraf seç",
+  "Change photo": "Fotoğrafı değiştir",
+  "Remove photo": "Fotoğrafı kaldır",
+  "Your photo stays on this iPhone.": "Fotoğrafın bu iPhone'da kalır.",
+  "Your pace": "Senin tempon",
 };

@@ -2,6 +2,7 @@ import { normalizeEmail, providerName } from "@domain/account";
 import { requestAppleCredential } from "./appleAuth";
 import { clearRescueDismissedDay } from "./rescueStorage";
 import { clearDayStartRunDay } from "./dayStartStorage";
+import { clearProfilePhoto } from "./profilePhoto";
 import { clearRolloverDismissedDay } from "./rolloverStorage";
 import { ensureSession, supabase } from "./supabase";
 import { clearKeptResetTasks } from "./weeklyResetStorage";
@@ -214,6 +215,8 @@ export async function signOut(): Promise<void> {
     if (accountError.code !== "network") throw accountError;
     console.warn("[accountApi] signed out on this phone only: the server could not be reached");
   }
+  // The photo belongs to the person who signed out, not to whoever uses the phone next.
+  await clearProfilePhoto();
   try {
     await ensureSession();
   } catch (e) {
@@ -232,7 +235,13 @@ export async function deleteAccount(): Promise<void> {
   // The user no longer exists on the server: only this phone's copy of the session is cleared.
   const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
   if (signOutError) console.warn("[accountApi] clearing the session after deletion failed", signOutError);
-  await Promise.all([clearRolloverDismissedDay(), clearRescueDismissedDay(), clearKeptResetTasks(), clearDayStartRunDay()]);
+  await Promise.all([
+    clearRolloverDismissedDay(),
+    clearRescueDismissedDay(),
+    clearKeptResetTasks(),
+    clearDayStartRunDay(),
+    clearProfilePhoto(),
+  ]);
   try {
     await ensureSession();
   } catch (e) {
