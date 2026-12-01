@@ -22,6 +22,7 @@ export const demoTables: Record<string, Row[]> = {
   user_settings: [],
   brain_dump_sessions: [],
   profiles: [],
+  day_setups: [],
 };
 
 // Mirror of public.delete_account: every table loses the demo user's rows, and
@@ -41,7 +42,17 @@ export function newDemoId(): string {
 export function withTableDefaults(table: string, row: Row): Row {
   const now = new Date().toISOString();
   if (table === "tasks") return { ...taskFromDraft({ title: row.title ?? "" }), ...row, postponed_count: 0 };
-  if (table === "user_settings") return { brain_dump_auto_create: false, updated_at: now, ...row };
+  if (table === "user_settings") {
+    return {
+      brain_dump_auto_create: false,
+      places: [],
+      duties: [],
+      usual_week: null,
+      week_plan_day: 0,
+      updated_at: now,
+      ...row,
+    };
+  }
   if (table === "brain_dump_sessions") return { id: newDemoId(), status: "proposed", created_at: now, ...row };
   if (table === "profiles") {
     return {
@@ -147,6 +158,10 @@ function taskFromDraft(draft: TaskDraft): Task {
     repeat_rule: draft.repeat_rule ?? null,
     repeat_anchor: draft.repeat_rule ? draft.due_date ?? toLocalDateKey(new Date()) : null,
     repeat_source_id: null,
+    planned_date: null,
+    planned_part: null,
+    place_need: "anywhere",
+    someday_until: null,
   };
 }
 

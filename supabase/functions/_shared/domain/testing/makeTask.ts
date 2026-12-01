@@ -31,6 +31,10 @@ export function makeTask(overrides: Partial<Task> = {}): Task {
     repeat_rule: null,
     repeat_anchor: null,
     repeat_source_id: null,
+    planned_date: null,
+    planned_part: null,
+    place_need: "anywhere",
+    someday_until: null,
     ...overrides,
   };
 }
