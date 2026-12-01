@@ -12,7 +12,9 @@ import { useTasks } from "./useTasks";
 // and when the app comes back on a new day). Exposes how many went back, for
 // Today's one-line notice.
 export function useDayStart(): { returnedCount: number; dismiss(): void } {
-  const { tasks, loading, updateMany } = useTasks();
+  const { tasks, loading, error, updateMany } = useTasks();
+  // A failed first load leaves an empty list that is not "nothing to return": wait for a real one.
+  const tasksReady = !loading && (tasks.length > 0 || !error);
   const [todayKey, setTodayKey] = useState(() => toLocalDateKey(new Date()));
   const [returnedCount, setReturnedCount] = useState(0);
   // The day this hook already started (or is starting), so a second trigger while
@@ -38,7 +40,7 @@ export function useDayStart(): { returnedCount: number; dismiss(): void } {
 
   useEffect(() => {
     // Waits for the first load, or an empty list would be taken as "nothing to return" for the whole day.
-    if (loading || startedDay.current === todayKey) return;
+    if (!tasksReady || startedDay.current === todayKey) return;
     startedDay.current = todayKey;
     (async () => {
       const plan = planDayStart(tasksRef.current, todayKey, await loadDayStartRunDay());
@@ -56,7 +58,7 @@ export function useDayStart(): { returnedCount: number; dismiss(): void } {
       console.log("[useDayStart] day started", todayKey, { unplanned: plan.unplan.length, unparked: plan.unpark.length });
       if (mounted.current) setReturnedCount(plan.unplan.length);
     })();
-  }, [loading, todayKey, updateMany]);
+  }, [tasksReady, todayKey, updateMany]);
 
   const dismiss = useCallback(() => setReturnedCount(0), []);
 
