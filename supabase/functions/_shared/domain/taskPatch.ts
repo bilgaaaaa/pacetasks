@@ -1,4 +1,4 @@
-import type { Task } from "./task.ts";
+import type { DayPart, Task } from "./task.ts";
 import { reminderAnchor } from "./taskTime.ts";
 
 // What the edit sheet can change on a task. One list, so the app, the patch
@@ -23,8 +23,10 @@ export const EDITABLE_TASK_FIELDS = [
 export type TaskEdit = Pick<Task, (typeof EDITABLE_TASK_FIELDS)[number]>;
 
 // The fields a task can change after it exists, other than being completed.
-// Every caller (app, rollover, Weekly Reset, Siri) moves, parks and edits tasks through these.
-export type TaskPatch = Partial<Pick<Task, "status" | "repeat_anchor"> & TaskEdit>;
+// Every caller (app, rollover, Weekly Reset, Siri, the week plan) moves, parks and edits tasks through these.
+export type TaskPatch = Partial<
+  Pick<Task, "status" | "repeat_anchor" | "planned_date" | "planned_part" | "place_need" | "someday_until"> & TaskEdit
+>;
 
 // One task's change, for applying several at once (rollover, Weekly Reset).
 export interface TaskChange {
@@ -32,12 +34,33 @@ export interface TaskChange {
   patch: TaskPatch;
 }
 
-// Parks a task as "someday". Its date is dropped, so bringing it back later
-// never makes it instantly overdue.
-export const PARK_PATCH: TaskPatch = { status: "someday", due_date: null, due_kind: null };
+// Parks a task as "someday". Its date and its place in the plan are dropped, so
+// bringing it back later never makes it instantly overdue or puts it on a past day.
+export const PARK_PATCH: TaskPatch = {
+  status: "someday",
+  due_date: null,
+  due_kind: null,
+  planned_date: null,
+  planned_part: null,
+};
 
-// Brings a parked task back: pending and undated, so it shows on Today.
-export const UNPARK_PATCH: TaskPatch = { status: "pending" };
+// Parks a task until a day it should come back on, for Someday's "bring back on".
+export function parkUntilPatch(dateKey: string): TaskPatch {
+  return { ...PARK_PATCH, someday_until: dateKey };
+}
+
+// Brings a parked task back: pending and undated, with its return date cleared
+// so it isn't brought back a second time.
+export const UNPARK_PATCH: TaskPatch = { status: "pending", someday_until: null };
+
+// Puts a task on a day (and optionally a part of it) in the week plan. The
+// task's own due date and kind are left alone: those are the user's constraints.
+export function planPatch(dateKey: string, part: DayPart | null): TaskPatch {
+  return { planned_date: dateKey, planned_part: part };
+}
+
+// Takes a task off the plan, back to To do.
+export const UNPLAN_PATCH: TaskPatch = { planned_date: null, planned_part: null };
 
 // Only what an edit really changed, so an untouched task is never written. Keeps
 // the database's rules: no reminder without a start time or window start, no due kind without a day,

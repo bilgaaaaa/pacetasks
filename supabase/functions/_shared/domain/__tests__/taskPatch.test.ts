@@ -1,5 +1,13 @@
 import type { Task } from "../task";
-import { editPatch, TaskEdit } from "../taskPatch";
+import {
+  editPatch,
+  PARK_PATCH,
+  parkUntilPatch,
+  planPatch,
+  TaskEdit,
+  UNPARK_PATCH,
+  UNPLAN_PATCH,
+} from "../taskPatch";
 
 const TASK: Task = {
   id: "t1",
@@ -30,6 +38,10 @@ const TASK: Task = {
   repeat_rule: null,
   repeat_anchor: null,
   repeat_source_id: null,
+  planned_date: null,
+  planned_part: null,
+  place_need: "anywhere",
+  someday_until: null,
 };
 
 const UNCHANGED: TaskEdit = {
@@ -109,5 +121,44 @@ describe("editPatch and repeats", () => {
   it("clears the anchor when the repeat is turned off", () => {
     const daily: Task = { ...TASK, due_date: "2026-11-16", due_kind: "on", repeat_rule: "daily", repeat_anchor: "2026-11-16" };
     expect(editPatch(daily, { ...dated, repeat_rule: null })).toEqual({ repeat_rule: null, repeat_anchor: null });
+  });
+});
+
+describe("plan, unplan and park patches", () => {
+  it("puts a task on a day and part", () => {
+    expect(planPatch("2026-12-03", "evening")).toEqual({ planned_date: "2026-12-03", planned_part: "evening" });
+  });
+
+  it("puts a task on a day with no part", () => {
+    expect(planPatch("2026-12-03", null)).toEqual({ planned_date: "2026-12-03", planned_part: null });
+  });
+
+  it("sends a task back to To do", () => {
+    expect(UNPLAN_PATCH).toEqual({ planned_date: null, planned_part: null });
+  });
+
+  it("parks a task off its date and off the plan", () => {
+    expect(PARK_PATCH).toEqual({
+      status: "someday",
+      due_date: null,
+      due_kind: null,
+      planned_date: null,
+      planned_part: null,
+    });
+  });
+
+  it("parks a task until a day it comes back", () => {
+    expect(parkUntilPatch("2027-01-10")).toEqual({
+      status: "someday",
+      due_date: null,
+      due_kind: null,
+      planned_date: null,
+      planned_part: null,
+      someday_until: "2027-01-10",
+    });
+  });
+
+  it("brings a parked task back without a return date", () => {
+    expect(UNPARK_PATCH).toEqual({ status: "pending", someday_until: null });
   });
 });
