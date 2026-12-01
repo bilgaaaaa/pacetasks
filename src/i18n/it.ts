@@ -201,8 +201,6 @@ export const it: Record<string, string> = {
   "More: part of the day, category, energy": "Altro: momento della giornata, categoria, energia",
   "YOUR USUALS · ONE TAP ADDS FOR TODAY": "LE TUE SOLITE · UN TOCCO LE AGGIUNGE A OGGI",
   "{0}, added for today": "{0}, aggiunta per oggi",
-  "YOUR USUALS · ONE TAP ADDS FOR {0}": "LE TUE SOLITE · UN TOCCO LE AGGIUNGE A {0}",
-  "{0}, added for {1}": "{0}, aggiunta per {1}",
   "Added “{0}”": "Aggiunta “{0}”",
   "Undo adding {0}": "Annulla l'aggiunta di {0}",
   "Save changes": "Salva le modifiche",
@@ -438,7 +436,6 @@ export const it: Record<string, string> = {
   "Previous week": "Settimana precedente",
   "Back to today": "Torna a oggi",
   "Weekly reset · {0} to review": "Reset settimanale · {0} da rivedere",
-  "Someday · {0} parked": "Prima o poi · {0} in attesa",
 
   // Task row
   "Move to Someday": "Sposta in Prima o poi",
@@ -517,11 +514,6 @@ export const it: Record<string, string> = {
   "Running behind · {0} tasks to move": "Sei in ritardo · {0} attività da spostare",
   "{0} left today, {1} planned. Here's what I'd keep and what I'd move. Change any, then apply.":
     "Oggi restano {0}, ne hai in programma {1}. Ecco cosa terrei e cosa sposterei. Cambia ciò che vuoi, poi applica.",
-  SOMEDAY: "PRIMA O POI",
-  "Not now, maybe later": "Non ora, magari più tardi",
-  "Parked tasks stay out of your day until you bring them back.":
-    "Le attività in attesa restano fuori dalla tua giornata finché non le riporti indietro.",
-  "Nothing parked right now.": "Niente in attesa per ora.",
   "Bring back": "Riporta",
   "Set for a later day": "Previste per un altro giorno",
   "These wait here and show up on Today when their day comes.":
@@ -754,7 +746,6 @@ export const it: Record<string, string> = {
   "More": "Altro",
   "Category, energy": "Categoria, energia",
   "Add {0} for today. {1} min, {2}": "Aggiungi {0} per oggi. {1} min, {2}",
-  "Add {0} for {1}. {2} min, {3}": "Aggiungi {0} per {1}. {2} min, {3}",
   "Touch and hold to adjust it before adding": "Tieni premuto per modificarla prima di aggiungerla",
   // Talk: listening language
   "Everything, in English or Italian. Type it, or tap Talk and say it.": "Tutto, in italiano o in inglese. Scrivilo, o tocca Parla e dillo.",
@@ -776,4 +767,17 @@ export const it: Record<string, string> = {
   "Change photo": "Cambia foto",
   "Remove photo": "Rimuovi foto",
   "Your photo stays on this iPhone.": "La tua foto resta su questo iPhone.",
+  // Plan my week: To do
+  "Later|deadlines after this week": "Più avanti",
+  "No deadline": "Senza scadenza",
+  "Nothing waiting. Add what needs doing, and put it on a day when you're ready.": "Niente in attesa. Aggiungi ciò che c'è da fare e mettilo in un giorno quando vuoi.",
+  "Home only": "Solo a casa",
+  "More for {0}": "Altro per {0}",
+  "Needs home": "Serve essere a casa",
+  "Can be done anywhere": "Si può fare ovunque",
+  "Someday until…": "Prima o poi, fino al…",
+  "Bring it back on": "Riportala il",
+  "Someday · {0}": "Prima o poi · {0}",
+  "back on {0}": "torna il {0}",
+  "Your tasks could not be loaded. {0}": "Non è stato possibile caricare le tue attività. {0}",
 };

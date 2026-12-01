@@ -39,16 +39,17 @@ import { dayEyebrow, dayTitle, emptyFilterMessage, planTitle, totalsLine } from 
 import { upcomingLink } from "../lib/upcomingCopy";
 import { dayHeroMessage, heroMessage, heroStart } from "../lib/heroCopy";
 import { buildWeek } from "../lib/weekStrip";
-import { plannedDayKey, selectDayTasks } from "../lib/dayTasks";
+import { selectDayTasks } from "../lib/dayTasks";
 import { selectUsuals } from "../lib/taskRhythm";
 import { rescueSubtitle, rescueSummary } from "../lib/rescueCopy";
 import { rolloverSubtitle, rolloverSummary } from "../lib/rolloverCopy";
 import { buildPaceModel, hasLearnedPace } from "@domain/pace";
 import { buildTaskHistory, findExactMatch } from "@domain/taskHistory";
-import { groupUpcomingByDay, selectSomedayTasks, selectUpcomingTasks } from "@domain/todayTasks";
-import { PARK_PATCH, reschedulePatch, UNPARK_PATCH } from "@domain/taskPatch";
+import { groupUpcomingByDay, selectUpcomingTasks } from "@domain/todayTasks";
+import { PARK_PATCH, reschedulePatch } from "@domain/taskPatch";
 import { addDays, toLocalDateKey } from "@domain/dates";
 import { AddTaskSheet } from "../components/AddTaskSheet";
+import { CaptureBar } from "../components/CaptureBar";
 import { AppHeader } from "../components/AppHeader";
 import { CalendarAgenda } from "../components/CalendarAgenda";
 import { DaySwipeArea } from "../components/DaySwipeArea";
@@ -65,7 +66,6 @@ import { PickNextTaskSheet } from "../components/PickNextTaskSheet";
 import { TodayFilterBar } from "../components/TodayFilterBar";
 import { TodayHero } from "../components/TodayHero";
 import { WeekStrip } from "../components/WeekStrip";
-import { SomedaySheet } from "../components/SomedaySheet";
 import { UpcomingSheet } from "../components/UpcomingSheet";
 import { WeeklyResetSheet } from "../components/WeeklyResetSheet";
 import { t } from "../i18n";
@@ -119,7 +119,6 @@ export function TaskListScreen({ userId }: Props) {
   const [oneThingOpen, setOneThingOpen] = useState(false);
   const [pickOpen, setPickOpen] = useState(false);
   const [filter, setFilter] = useState<TodayFilter>("all");
-  const [somedayOpen, setSomedayOpen] = useState(false);
   const [weeklyResetOpen, setWeeklyResetOpen] = useState(false);
   const [upcomingOpen, setUpcomingOpen] = useState(false);
   // The day on screen, picked in the week strip; null follows today, also across midnight.
@@ -174,7 +173,7 @@ export function TaskListScreen({ userId }: Props) {
 
   // Another sheet on screen would swallow the Focus screen (iOS shows only one at a time).
   const otherSheetOpen =
-    taskSheet.open || brainDumpOpen || doNowOpen || oneThingOpen || pickOpen || somedayOpen || weeklyResetOpen || upcomingOpen;
+    taskSheet.open || brainDumpOpen || doNowOpen || oneThingOpen || pickOpen || weeklyResetOpen || upcomingOpen;
   const focusScreen = useFocusScreen({
     tasks,
     tasksReady,
@@ -214,7 +213,6 @@ export function TaskListScreen({ userId }: Props) {
     if (calendarAccess.access === "undetermined") await calendarAccess.request();
     else if (calendarAccess.access === "denied") openAppSettings();
   };
-  const somedayTasks = useMemo(() => selectSomedayTasks(tasks), [tasks]);
   const upcomingTasks = useMemo(() => selectUpcomingTasks(tasks, todayKey), [tasks, todayKey]);
   const upcomingDays = useMemo(() => groupUpcomingByDay(upcomingTasks), [upcomingTasks]);
   const allDone = pending.length + done.length > 0 && pending.length === 0;
@@ -484,40 +482,12 @@ export function TaskListScreen({ userId }: Props) {
                     <Text style={styles.footerLinkText}>{upcomingLink(upcomingTasks.length)}</Text>
                   </TouchableOpacity>
                 )}
-                {somedayTasks.length > 0 && (
-                  <TouchableOpacity
-                    onPress={() => setSomedayOpen(true)}
-                    style={styles.footerLink}
-                    accessibilityRole="button"
-                  >
-                    <Text style={styles.footerLinkText}>{t("Someday · {0} parked", somedayTasks.length)}</Text>
-                  </TouchableOpacity>
-                )}
               </DaySwipeArea>
             }
           />
         )}
 
-        <View style={styles.captureBar}>
-          <TouchableOpacity
-            style={styles.addButton}
-            onPress={() => setTaskSheet({ open: true, editing: null })}
-            accessibilityRole="button"
-            accessibilityLabel={t("Add a task")}
-          >
-            <Text style={styles.addButtonText} numberOfLines={1}>{t("Add a task…")}</Text>
-            <View style={styles.addButtonIcon}>
-              <Ionicons name="add" size={22} color={theme.colors.onAccent} />
-            </View>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.micButton}
-            onPress={openBrainDump}
-            accessibilityLabel={t("Brain dump: say everything at once")}
-          >
-            <Ionicons name="mic-outline" size={22} color={theme.colors.textPrimary} />
-          </TouchableOpacity>
-        </View>
+        <CaptureBar onAdd={() => setTaskSheet({ open: true, editing: null })} onBrainDump={openBrainDump} />
 
         <AddTaskSheet
           visible={taskSheet.open}
@@ -527,7 +497,7 @@ export function TaskListScreen({ userId }: Props) {
           workStartHour={workStartHour}
           workEndHour={workEndHour}
           taskRemindersEnabled={settings?.task_reminder_enabled ?? true}
-          plannedDayKey={plannedDayKey(dayKey, todayKey)}
+          target="today"
           onAdd={create}
           onUndo={remove}
           onSave={update}
@@ -591,17 +561,6 @@ export function TaskListScreen({ userId }: Props) {
           onConfirm={oneThing.confirm}
           onNext={oneThing.next}
           onClose={closeOneThing}
-        />
-
-        <SomedaySheet
-          visible={somedayOpen}
-          tasks={somedayTasks}
-          errorMessage={error}
-          onBringBack={(taskId) => update(taskId, UNPARK_PATCH)}
-          onDelete={remove}
-          onEdit={editTaskFrom(() => setSomedayOpen(false))}
-          onDismissed={sheetHandoff.onDismissed}
-          onClose={() => setSomedayOpen(false)}
         />
 
         <UpcomingSheet
@@ -776,56 +735,5 @@ const useStyles = makeStyles((theme) => ({
     color: theme.colors.textSecondary,
     textAlign: "center",
     paddingHorizontal: theme.spacing.lg,
-  },
-  // Pinned under the list on its own solid strip with a hairline, so the
-  // list ends at a clear edge instead of sliding under a floating bar.
-  captureBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing.sm,
-    paddingHorizontal: theme.spacing.md,
-    paddingTop: 10,
-    paddingBottom: 6,
-    backgroundColor: theme.colors.backgroundEnd,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: theme.colors.border,
-  },
-  addButton: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: theme.spacing.sm,
-    minHeight: 52,
-    paddingLeft: 20,
-    paddingRight: 6,
-    paddingVertical: 4,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-  },
-  addButtonText: {
-    flex: 1,
-    color: theme.colors.textSecondary,
-    fontSize: theme.typography.body.fontSize,
-  },
-  addButtonIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.accentDark,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  micButton: {
-    width: 52,
-    height: 52,
-    borderRadius: theme.radius.pill,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    alignItems: "center",
-    justifyContent: "center",
   },
 }));

@@ -19,12 +19,13 @@ interface Props {
   todayKey: string; // the phone's local day, "YYYY-MM-DD"
   value: DueChoice;
   onChange: (choice: DueChoice) => void;
+  daysOnly?: boolean; // only exact days, for putting a task on a day (To do's "Pick a day")
 }
 
 // The "When?" control of the add sheet: the next seven days in one row, a
 // button that opens the whole month, and the choices without an exact day
 // (any day, this week, next week). Purely presentational.
-export function DayPicker({ todayKey, value, onChange }: Props) {
+export function DayPicker({ todayKey, value, onChange, daysOnly = false }: Props) {
   const { theme } = useTheme();
   const styles = useStyles();
   const [monthOpen, setMonthOpen] = useState(false);
@@ -144,27 +145,31 @@ export function DayPicker({ todayKey, value, onChange }: Props) {
         </View>
       )}
 
-      <Text style={styles.caption}>{t("Or no exact day")}</Text>
-      <View style={styles.flexibleRow} accessibilityRole="radiogroup" accessibilityLabel={t("No exact day")}>
-        {FLEXIBLE_DUE_IDS.map((when) => {
-          const isSelected = isSameDueChoice(value, { kind: "flexible", when });
-          return (
-            <TouchableOpacity
-              key={when}
-              style={[styles.flexibleChip, isSelected && styles.selected]}
-              onPress={() => onChange({ kind: "flexible", when })}
-              accessibilityRole="radio"
-              accessibilityState={{ selected: isSelected }}
-              accessibilityHint={FLEXIBLE_DUE_LABELS[when].hint}
-            >
-              <Text style={[styles.flexibleText, isSelected && styles.textOnAccent]}>
-                {FLEXIBLE_DUE_LABELS[when].label}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
-      {value.kind === "flexible" && <Text style={styles.hint}>{FLEXIBLE_DUE_LABELS[value.when].hint}</Text>}
+      {!daysOnly && (
+        <>
+          <Text style={styles.caption}>{t("Or no exact day")}</Text>
+          <View style={styles.flexibleRow} accessibilityRole="radiogroup" accessibilityLabel={t("No exact day")}>
+            {FLEXIBLE_DUE_IDS.map((when) => {
+              const isSelected = isSameDueChoice(value, { kind: "flexible", when });
+              return (
+                <TouchableOpacity
+                  key={when}
+                  style={[styles.flexibleChip, isSelected && styles.selected]}
+                  onPress={() => onChange({ kind: "flexible", when })}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: isSelected }}
+                  accessibilityHint={FLEXIBLE_DUE_LABELS[when].hint}
+                >
+                  <Text style={[styles.flexibleText, isSelected && styles.textOnAccent]}>
+                    {FLEXIBLE_DUE_LABELS[when].label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+          {value.kind === "flexible" && <Text style={styles.hint}>{FLEXIBLE_DUE_LABELS[value.when].hint}</Text>}
+        </>
+      )}
     </View>
   );
 }
