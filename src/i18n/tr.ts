@@ -8,4 +8,11 @@ export const tr: Record<string, string> = {
   "1 task from yesterday went back to To do": "Dünden 1 görev Yapılacaklar'a geri döndü",
   "{0} tasks from yesterday went back to To do": "Dünden {0} görev Yapılacaklar'a geri döndü",
   "Plan them": "Planla",
+  // Plan my week: tabs and windows
+  Today: "Bugün",
+  Plan: "Plan",
+  "To do": "Yapılacaklar",
+  Profile: "Profil",
+  Settings: "Ayarlar",
+  Close: "Kapat",
 };

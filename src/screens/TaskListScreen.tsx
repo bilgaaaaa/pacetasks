@@ -49,6 +49,7 @@ import { groupUpcomingByDay, selectSomedayTasks, selectUpcomingTasks } from "@do
 import { PARK_PATCH, reschedulePatch, UNPARK_PATCH } from "@domain/taskPatch";
 import { addDays, toLocalDateKey } from "@domain/dates";
 import { AddTaskSheet } from "../components/AddTaskSheet";
+import { AppHeader } from "../components/AppHeader";
 import { CalendarAgenda } from "../components/CalendarAgenda";
 import { DaySwipeArea } from "../components/DaySwipeArea";
 import { GradientSwitch } from "../components/GradientSwitch";
@@ -303,6 +304,7 @@ export function TaskListScreen({ userId }: Props) {
       style={styles.gradient}
     >
       <SafeAreaView style={styles.safeArea}>
+        <AppHeader />
         <View style={styles.header}>
           <View style={styles.headerTop}>
             <View style={styles.headerTitles}>

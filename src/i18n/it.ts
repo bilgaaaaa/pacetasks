@@ -6,7 +6,6 @@ export const it: Record<string, string> = {
   Today: "Oggi",
   Tomorrow: "Domani",
   Yesterday: "Ieri",
-  Pace: "Ritmo",
   Settings: "Impostazioni",
   Done: "Fatto",
   "Done.": "Fatto.",
@@ -765,4 +764,8 @@ export const it: Record<string, string> = {
   "1 task from yesterday went back to To do": "1 attività di ieri è tornata in Da fare",
   "{0} tasks from yesterday went back to To do": "{0} attività di ieri sono tornate in Da fare",
   "Plan them": "Pianificale",
+  // Plan my week: tabs and windows
+  Plan: "Piano",
+  "To do": "Da fare",
+  Profile: "Profilo",
 };
