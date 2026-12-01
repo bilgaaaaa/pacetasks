@@ -99,4 +99,7 @@ export interface TaskDraft {
   source_language?: string | null;
   ai_confidence?: number | null;
   repeat_rule?: RepeatRule | null; // anchored on due_date (else today) by create_task
+  planned_date?: string | null; // a task added from Today is planned for today
+  planned_part?: DayPart | null; // needs planned_date
+  place_need?: PlaceNeed;
 }
