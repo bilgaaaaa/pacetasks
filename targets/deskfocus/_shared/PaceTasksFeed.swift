@@ -17,11 +17,21 @@ enum PaceTasksFeed {
         let dueDate: String?
         /// "on" for that day only, "by" for a deadline that can be met any day before it.
         let dueKind: String?
+        /// "YYYY-MM-DD" the plan put the task on; nil while it waits in To do, and in writes from older app builds.
+        let plannedDate: String?
+
+        /// The day the task counts for: the planned day, else a fixed day ("on", or no kind). A deadline-only
+        /// or undated task has none, because it waits in To do until it is planned.
+        var day: String? {
+            if let plannedDate { return plannedDate }
+            guard let dueDate, dueKind != "by" else { return nil }
+            return dueDate
+        }
 
         /// The same rule as `isPendingToday` in supabase/functions/_shared/domain/todayTasks.ts.
         func isDue(onDayKey dayKey: String) -> Bool {
-            guard let dueDate else { return true }
-            return dueKind == "by" || dueDate <= dayKey
+            guard let day else { return false }
+            return day <= dayKey
         }
     }
 
@@ -99,7 +109,7 @@ enum PaceTasksFeed {
             title: DeskTask.displayTitle(payload.title),
             startDate: nil,
             endDate: nil,
-            // Undated tasks still belong to today in PaceTasks, so the widget shows them as today's to-dos.
+            // Today's tasks are shown without a day (planned for today, or a fixed day that has come), as today's to-dos.
             dueDate: scheduled ?? (isDated ? Calendar.current.startOfDay(for: day) : nil),
             isAllDay: scheduled == nil,
             listName: "PaceTasks",

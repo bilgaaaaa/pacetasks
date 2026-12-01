@@ -20,6 +20,8 @@ final class PaceTasksSource: TaskSource {
         let dueDate: String?
         /// "on" for that day only, "by" for a deadline that can be met any day before it.
         let dueKind: String?
+        /// "YYYY-MM-DD" the plan put the task on; nil while it waits in To do.
+        let plannedDate: String?
     }
 
     init(auth: PaceTasksAuthService) {
@@ -43,7 +45,7 @@ final class PaceTasksSource: TaskSource {
         let accessToken = try await auth.validAccessToken()
         async let pace = paceModel(accessToken: accessToken)
         let data = try await PaceTasksServer.send("GET", path: "rest/v1/tasks", query: [
-            URLQueryItem(name: "select", value: "id,title,estimated_minutes,scheduled_time,due_date,due_kind"),
+            URLQueryItem(name: "select", value: "id,title,estimated_minutes,scheduled_time,due_date,due_kind,planned_date"),
             URLQueryItem(name: "status", value: "eq.pending"),
             URLQueryItem(name: "order", value: "created_at.asc")
         ], accessToken: accessToken)
@@ -51,7 +53,9 @@ final class PaceTasksSource: TaskSource {
         let rows = try Self.decoder.decode([Row].self, from: data)
         let paceModel = await pace
         let tasks = rows.compactMap { row -> DeskTask? in
-            let day = Self.day(of: row)
+            // A task with no planned and no fixed day waits in To do on the iPhone, so it is not on any day here.
+            guard let dayKey = Self.dayKey(of: row) else { return nil }
+            let day = Self.day(forKey: dayKey)
             // Always placed, like on the iPhone: "Include undated to-dos" is about Reminders and Google Tasks.
             guard DeskTask.isDue(day, in: interval, includeUndated: true) else { return nil }
             return task(from: row, day: day, paceModel: paceModel)
@@ -128,7 +132,8 @@ final class PaceTasksSource: TaskSource {
     private static let rescueDecoder = JSONDecoder()
 
     /// Adds a task through the same `create_task` function the iPhone app uses and returns its id.
-    /// A repeating task without a day starts today, as on the iPhone.
+    /// A repeating task without a day starts today, as on the iPhone; any other task without a day is planned for
+    /// today, so it stays on the Mac's today list instead of waiting in To do.
     func create(title: String, minutes: Int, dueDay: Date?, repeatRule: PaceRepeatRule?) async throws -> String {
         var draft: [String: Any] = [
             "title": title,
@@ -140,6 +145,8 @@ final class PaceTasksSource: TaskSource {
         if let day {
             draft["due_date"] = Self.dayKeyFormatter.string(from: day)
             draft["due_kind"] = "on"
+        } else {
+            draft["planned_date"] = Self.dayKeyFormatter.string(from: .now)
         }
         if let repeatRule {
             draft["repeat_rule"] = repeatRule.rawValue
@@ -154,10 +161,18 @@ final class PaceTasksSource: TaskSource {
 
     // MARK: Days
 
-    /// The day a task belongs to, nil meaning "today" (undated, a deadline still ahead, or overdue).
+    /// The day a task counts for: the planned day, else a fixed day ("on", or no kind); nil when it waits in To do
+    /// (undated, or only a deadline). Same rule as `taskDay` in supabase/functions/_shared/domain/todayTasks.ts.
+    private static func dayKey(of row: Row) -> String? {
+        if let planned = row.plannedDate { return planned }
+        guard row.dueKind != "by", let due = row.dueDate else { return nil }
+        return due
+    }
+
+    /// The date a day key is shown on, nil meaning "today" (today or already past).
     /// Same rule as `isPendingToday` in supabase/functions/_shared/domain/todayTasks.ts.
-    private static func day(of row: Row) -> Date? {
-        guard row.dueKind != "by", let key = row.dueDate, let date = dayKeyFormatter.date(from: key) else { return nil }
+    private static func day(forKey key: String) -> Date? {
+        guard let date = dayKeyFormatter.date(from: key) else { return nil }
         return date > Calendar.current.startOfDay(for: .now) ? date : nil
     }
 

@@ -16,6 +16,7 @@ export interface WidgetPaceTask {
   scheduledTime: string | null; // "HH:MM", 24h
   dueDate: string | null; // "YYYY-MM-DD"; the widget drops tasks not due yet on its own day
   dueKind: DueKind | null;
+  plannedDate: string | null; // "YYYY-MM-DD"; the day the plan put the task on, which wins over dueDate
 }
 
 // Today's open tasks in the Today list's order, then tomorrow's, so the widget is still right after midnight
@@ -31,6 +32,7 @@ export function widgetPaceTasks(tasks: Task[], todayKey: string, paceModel: Pace
     scheduledTime: task.scheduled_time,
     dueDate: task.due_date,
     dueKind: task.due_kind,
+    plannedDate: task.planned_date,
   }));
 }
 
