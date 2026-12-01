@@ -1,5 +1,6 @@
 import React, { createContext, ReactNode, useCallback, useContext, useMemo, useState } from "react";
 import { Session } from "@supabase/supabase-js";
+import { SettingsWindow } from "../components/SettingsWindow";
 import { profileInitials } from "../lib/profileBadge";
 import { useAccount } from "./useAccount";
 
@@ -51,7 +52,12 @@ export function WindowsProvider({ session, openSettingsFirst, children }: Props)
     [openSettings, openProfile, initials]
   );
 
-  return <WindowsContext.Provider value={value}>{children}</WindowsContext.Provider>;
+  return (
+    <WindowsContext.Provider value={value}>
+      {children}
+      <SettingsWindow section={settingsSection} userId={session?.user.id} onClose={() => setSettingsSection(null)} />
+    </WindowsContext.Provider>
+  );
 }
 
 // Opens the Settings or Profile window from anywhere inside WindowsProvider.

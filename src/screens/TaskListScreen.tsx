@@ -206,10 +206,10 @@ export function TaskListScreen({ userId }: Props) {
   const shownFilter: TodayFilter = isToday ? filter : "all";
   // Calendars show only with access; the switch asks for it, or opens the phone's Settings once it was refused.
   const calendarAccess = useCalendarAccess();
-  const calendarsShown = appearance.showCalendars && calendarAccess.access === "granted";
+  const calendarsShown = appearance.showCalendarOnToday && calendarAccess.access === "granted";
   const calendar = useCalendarItems(dayKey, calendarsShown);
   const switchCalendars = async (open: boolean) => {
-    updateAppearance({ showCalendars: open });
+    updateAppearance({ showCalendarOnToday: open });
     if (!open) return;
     if (calendarAccess.access === "undetermined") await calendarAccess.request();
     else if (calendarAccess.access === "denied") openAppSettings();

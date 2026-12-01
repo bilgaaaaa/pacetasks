@@ -52,7 +52,7 @@ export interface AppearancePrefs {
   groupBy: GroupBy; // how the Today list is split into sections
   quickWinMinutes: number; // tasks this short or shorter count as quick wins
   language: LanguageChoice; // "system" follows the phone's language
-  showCalendars: boolean; // calendar events and reminders on Today, from the calendars picked for the widget
+  showCalendarOnToday: boolean; // calendar events and reminders on Today, from the calendars picked for the widget
 }
 
 export const DEFAULT_APPEARANCE: AppearancePrefs = {
@@ -62,11 +62,15 @@ export const DEFAULT_APPEARANCE: AppearancePrefs = {
   groupBy: "all",
   quickWinMinutes: 5,
   language: "system",
-  showCalendars: true,
+  showCalendarOnToday: true,
 };
 
 function pick<T extends string>(options: readonly T[], value: unknown, fallback: T): T {
   return typeof value === "string" && (options as readonly string[]).includes(value) ? (value as T) : fallback;
+}
+
+function pickBoolean(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
 }
 
 // Reads stored JSON defensively: unknown or corrupt values fall back to defaults field by field.
@@ -91,6 +95,7 @@ export function parseAppearance(raw: string | null): AppearancePrefs {
       ? Math.min(QUICK_WIN_LIMITS.max, Math.max(QUICK_WIN_LIMITS.min, minutes))
       : DEFAULT_APPEARANCE.quickWinMinutes,
     language: pick(LANGUAGE_CHOICES, data.language, DEFAULT_APPEARANCE.language),
-    showCalendars: typeof data.showCalendars === "boolean" ? data.showCalendars : DEFAULT_APPEARANCE.showCalendars,
+    // Stored as `showCalendars` by builds with the Today switch, so that choice carries over.
+    showCalendarOnToday: pickBoolean(data.showCalendarOnToday ?? data.showCalendars, DEFAULT_APPEARANCE.showCalendarOnToday),
   };
 }

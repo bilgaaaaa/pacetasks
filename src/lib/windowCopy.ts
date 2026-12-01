@@ -9,3 +9,4 @@ export const TAB_TODO = msg("To do");
 export const PROFILE_LABEL = msg("Profile");
 export const SETTINGS_LABEL = msg("Settings");
 export const CLOSE_LABEL = msg("Close");
+export const CALENDARS_WIDGET_TITLE = msg("Calendars and widget");

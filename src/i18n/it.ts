@@ -768,4 +768,7 @@ export const it: Record<string, string> = {
   Plan: "Piano",
   "To do": "Da fare",
   Profile: "Profilo",
+  "Calendars and widget": "Calendari e widget",
+  "Calendar on Today": "Calendario in Oggi",
+  "Show your calendar's events in their part of the day": "Mostra gli eventi del calendario nella loro parte della giornata",
 };

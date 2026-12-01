@@ -15,4 +15,7 @@ export const tr: Record<string, string> = {
   Profile: "Profil",
   Settings: "Ayarlar",
   Close: "Kapat",
+  "Calendars and widget": "Takvimler ve widget",
+  "Calendar on Today": "Bugün'de takvim",
+  "Show your calendar's events in their part of the day": "Takvim etkinliklerini günün ilgili bölümünde göster",
 };
