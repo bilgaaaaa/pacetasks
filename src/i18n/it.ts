@@ -761,4 +761,8 @@ export const it: Record<string, string> = {
   "Everything, in English or Italian. Type it, or tap Talk and say it.": "Tutto, in italiano o in inglese. Scrivilo, o tocca Parla e dillo.",
   "Language Talk listens in": "Lingua in cui ascolta Parla",
   "Listen in {0}": "Ascolta in {0}",
+  // Plan my week: a new day's start
+  "1 task from yesterday went back to To do": "1 attività di ieri è tornata in Da fare",
+  "{0} tasks from yesterday went back to To do": "{0} attività di ieri sono tornate in Da fare",
+  "Plan them": "Pianificale",
 };
