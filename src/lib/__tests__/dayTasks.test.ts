@@ -1,7 +1,15 @@
-import { makeTask } from "@domain/testing/makeTask";
+import { makeTask as baseTask } from "@domain/testing/makeTask";
+import { taskDay } from "@domain/todayTasks";
 import { plannedDayKey, selectDayTasks } from "../dayTasks";
 
 const TODAY = "2026-10-14";
+
+// A task the user put on Today: undated and deadline tasks are planned for today,
+// the way they used to show there; a task with a fixed day keeps that day.
+function makeTask(overrides: Parameters<typeof baseTask>[0] = {}) {
+  const task = baseTask(overrides);
+  return taskDay(task) === null && !("planned_date" in overrides) ? { ...task, planned_date: TODAY } : task;
+}
 
 // Local noon on a day, so the completion's local date is that day in any time zone the tests run in.
 const doneOn = (dayKey: string) => new Date(`${dayKey}T12:00:00`).toISOString();

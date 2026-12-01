@@ -71,10 +71,14 @@ Deno.test("add: runs Brain Dump for Siri and confirms in the phone's language", 
   ]);
 });
 
+// A day long past, so these tasks are on Today whatever day the tests run (an
+// unfinished planned task stays on Today until the app starts a new day).
+const ON_TODAY = { planned_date: "2000-01-03" };
+
 Deno.test("next: picks from Today with the phone's evening timing", async () => {
   const tasks = [
-    makeTask({ id: "morning", title: "Stretch", timing: "before_work", estimated_minutes: 5 }),
-    makeTask({ id: "evening", title: "Cook dinner", timing: "after_work", estimated_minutes: 30 }),
+    makeTask({ id: "morning", title: "Stretch", timing: "before_work", estimated_minutes: 5, ...ON_TODAY }),
+    makeTask({ id: "evening", title: "Cook dinner", timing: "after_work", estimated_minutes: 30, ...ON_TODAY }),
   ];
   const { reply } = await ask({ action: "next", timeZone: "Europe/Rome", locale: "en-GB" }, setup({ tasks }).deps);
   assert.equal(reply.speech, "Next up: Cook dinner. It takes about 30 minutes.");
@@ -82,7 +86,7 @@ Deno.test("next: picks from Today with the phone's evening timing", async () => 
 });
 
 Deno.test("today: counts what is left", async () => {
-  const tasks = [makeTask({ id: "a", title: "Pay rent", estimated_minutes: 10 })];
+  const tasks = [makeTask({ id: "a", title: "Pay rent", estimated_minutes: 10, ...ON_TODAY })];
   const { reply } = await ask({ action: "today", timeZone: "Europe/Istanbul", locale: "tr-TR" }, setup({ tasks }).deps);
   assert.equal(reply.speech, "Bugün 1 görevin kaldı: Pay rent, yaklaşık 10 dakika.");
 });

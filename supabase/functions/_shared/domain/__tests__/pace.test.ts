@@ -1,10 +1,18 @@
 import { selectDoNowTasks } from "../doNow";
 import { EMPTY_PACE_MODEL, PACE_POLICY, buildPaceModel, expectedMinutes, hasLearnedPace } from "../pace";
 import { buildTaskHistory } from "../taskHistory";
-import { makeTask } from "../testing/makeTask";
+import { makeTask as baseTask } from "../testing/makeTask";
+import { taskDay } from "../todayTasks";
 import type { Task } from "../task";
 
 const TODAY = "2026-11-16";
+
+// A task the user put on Today: undated and deadline tasks are planned for today,
+// the way they used to show there; a task with a fixed day keeps that day.
+function makeTask(overrides: Parameters<typeof baseTask>[0] = {}) {
+  const task = baseTask(overrides);
+  return taskDay(task) === null && !("planned_date" in overrides) ? { ...task, planned_date: TODAY } : task;
+}
 
 // A finished, timed run of a task; `day` orders the runs (higher = newer).
 function timedRun(title: string, estimated: number, actual: number, day: number): Task {
