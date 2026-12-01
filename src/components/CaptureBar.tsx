@@ -25,7 +25,12 @@ export function CaptureBar({ onAdd, onBrainDump }: Props) {
           <Ionicons name="add" size={22} color={theme.colors.onAccent} />
         </View>
       </TouchableOpacity>
-      <TouchableOpacity style={styles.micButton} onPress={onBrainDump} accessibilityLabel={t("Brain dump: say everything at once")}>
+      <TouchableOpacity
+        style={styles.micButton}
+        onPress={onBrainDump}
+        accessibilityRole="button"
+        accessibilityLabel={t("Brain dump: say everything at once")}
+      >
         <Ionicons name="mic-outline" size={22} color={theme.colors.textPrimary} />
       </TouchableOpacity>
     </View>
