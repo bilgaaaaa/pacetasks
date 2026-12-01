@@ -382,6 +382,17 @@ phone and accept the invite. Internal builds need no review.
 
 Each build expires after 90 days; `npm run ios:testflight` again replaces it.
 
+### TestFlight from GitHub
+
+`.github/workflows/testflight.yml` makes the same build without the Mac: it runs the type check, the tests
+and `expo-doctor`, then queues `eas build --profile testflight --auto-submit` on EAS.
+
+- **Once:** create an access token at expo.dev (Account settings → Access tokens) and save it in GitHub as the
+  repository secret `EXPO_TOKEN` (Settings → Secrets and variables → Actions → New repository secret).
+- **Each build:** push the commit to build to the branch `release/testflight`
+  (`git push origin main:release/testflight --force`), or, once the workflow is on `main`, press
+  **Run workflow** under Actions → TestFlight. The build reaches TestFlight about half an hour later.
+
 When EAS has no cloud builds left (the free plan has a monthly limit), build on the Mac instead; it needs
 Xcode and `brew install fastlane`, and uses the same profile and EAS settings:
 
