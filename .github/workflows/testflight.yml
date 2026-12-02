@@ -1,0 +1,52 @@
+# Builds PaceTasks on EAS and sends it to TestFlight, so a new build needs no Mac.
+# Starts when a commit lands on release/testflight, or by hand from the Actions tab once this file is on main.
+# When the free EAS quota is used up, run "TestFlight (macOS runner)" instead (testflight-macos.yml). That path does not use this token.
+name: TestFlight
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [release/testflight]
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # EXPO_TOKEN is an Expo access token saved as a repository secret; without it EAS refuses every call.
+      - name: Check the Expo token
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Add an Expo access token as the repository secret EXPO_TOKEN (README: TestFlight from GitHub)."
+            exit 1
+          fi
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - run: npm ci
+
+      # The same checks as Verify plus Expo's own, so a broken commit never reaches testers.
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx expo-doctor
+
+      # Queues the cloud build; EAS signs it with the stored credentials and submits it to TestFlight when it is done.
+      - name: Build and submit
+        run: |
+          echo "[testflight] queuing the iOS build of $(git rev-parse --short HEAD)"
+          eas build --platform ios --profile testflight --auto-submit --non-interactive --no-wait

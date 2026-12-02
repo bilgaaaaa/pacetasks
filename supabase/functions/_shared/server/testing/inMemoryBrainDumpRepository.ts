@@ -71,6 +71,10 @@ export class InMemoryBrainDumpRepository implements BrainDumpRepository {
       repeat_rule: draft.repeat_rule ?? null,
       repeat_anchor: draft.repeat_rule ? draft.due_date ?? "2026-09-28" : null,
       repeat_source_id: null,
+      planned_date: null,
+      planned_part: null,
+      place_need: "anywhere",
+      someday_until: null,
     };
   }
 }

@@ -21,7 +21,7 @@ const REPEAT_TASK_TITLE = "Stretch for ten minutes";
 const RESCUE_TIME = "2026-10-12T21:30:00+02:00";
 const BRAIN_DUMP_TEXT = "Tomorrow call the vet, domani comprare il pane, cuma günü faturayı öde";
 
-const passed = await runJourney("today-journey", async ({ page, baseUrl, step, snapshot }) => {
+const passed = await runJourney("today-journey", async ({ page, baseUrl, step, snapshot, swipe }) => {
   await step("Today loads with the seeded day", async () => {
     await page.goto(baseUrl);
     await page.getByText("Good morning").waitFor();
@@ -132,6 +132,17 @@ const passed = await runJourney("today-journey", async ({ page, baseUrl, step, s
     await page.getByLabel(`Complete ${PLANNED_TASK_TITLE}`).waitFor({ state: "detached" });
   });
 
+  await step("Swiping the list sideways turns to tomorrow's plan and back", async () => {
+    // Started on a task row, the swipe turns the day; it doesn't open the task.
+    await swipe(page.getByText("Morning run"), "left");
+    await page.getByText("Tomorrow", { exact: true }).waitFor();
+    await page.getByText("Tomorrow's plan").waitFor();
+    await snapshot("Tomorrow's plan, one swipe away");
+    await swipe(page.getByText("Stretch for ten minutes"), "right");
+    await page.getByText("Good morning").waitFor();
+    await page.getByLabel("Back to today").waitFor({ state: "detached" });
+  });
+
   await step("Upcoming moves Thursday's task to Today", async () => {
     await page.getByText(/^Upcoming · \d+$/).click();
     await page.getByLabel(`Move to Today: ${LATER_TASK_TITLE}`).click();
@@ -221,6 +232,25 @@ const passed = await runJourney("today-journey", async ({ page, baseUrl, step, s
     const weeklyResetLink = page.getByText(/^Weekly reset · /);
     await page.getByText(/^Someday · \d+ parked$/).scrollIntoViewIfNeeded();
     await weeklyResetLink.waitFor({ state: "detached" });
+  });
+
+  await step("Swiping reaches three days ahead and stops there", async () => {
+    const heading = page.getByText(/^(Today's plan|Tomorrow's plan|The plan)$/);
+    await swipe(heading, "left");
+    await page.getByText("Tomorrow", { exact: true }).waitFor();
+    await swipe(heading, "left");
+    await page.getByText("Wednesday", { exact: true }).waitFor();
+    // Wednesday has nothing planned; a swipe that starts on one of the list's links turns the day, not the link.
+    await swipe(page.getByText(/^Upcoming · /), "left");
+    await page.getByText("Thursday", { exact: true }).waitFor();
+    await page.getByText("Set for a later day").waitFor({ state: "detached" });
+    // A fourth swipe only stretches and springs back: Friday is out of reach.
+    await swipe(heading, "left");
+    await page.waitForTimeout(600);
+    await page.getByText("Thursday", { exact: true }).waitFor();
+    await snapshot("Three days ahead is as far as a swipe goes");
+    await page.getByLabel("Back to today").click();
+    await page.getByText("Good morning").waitFor();
   });
 
   await step("Rescue my day offers to move what no longer fits the evening", async () => {

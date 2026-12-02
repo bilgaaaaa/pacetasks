@@ -1,8 +1,12 @@
 import { supabase } from "./supabase";
 import { UserSettings } from "./types";
 
+// Plan my week settings are left to the database's defaults when a new row is
+// created, so a build never sends columns a not-yet-migrated database lacks.
+type DatabaseDefaultedSetting = "places" | "duties" | "usual_week" | "week_plan_day";
+
 // What a new user starts with; also the fallback screens use while settings are still loading.
-export const DEFAULT_SETTINGS: Omit<UserSettings, "user_id" | "updated_at"> = {
+export const DEFAULT_SETTINGS: Omit<UserSettings, "user_id" | "updated_at" | DatabaseDefaultedSetting> = {
   work_start_hour: 9,
   work_end_hour: 17,
   reminder_enabled: true,
