@@ -1,6 +1,6 @@
 -- pgTAP tests for public.delete_account. Run with `npm run db:test` (needs `npx supabase start`).
 begin;
-select plan(8);
+select plan(9);
 
 insert into auth.users (id) values
   ('11111111-1111-1111-1111-111111111111'),
@@ -19,6 +19,8 @@ insert into public.ai_usage (user_id, feature, request_count) values
   ('11111111-1111-1111-1111-111111111111', 'brain_dump', 3);
 insert into public.brain_dump_sessions (user_id, channel, raw_text, time_zone, proposal, ai_provider, ai_model, prompt_version)
 values ('11111111-1111-1111-1111-111111111111', 'app', 'call the vet', 'Europe/Rome', '{"candidates": []}', 'rules', 'rules', 'v1');
+insert into public.day_setups (user_id, date, place_id) values
+  ('11111111-1111-1111-1111-111111111111', '2026-12-02', 'luigi');
 
 -- Nobody without a session can call it.
 set local role anon;
@@ -48,6 +50,10 @@ select is(
         + (select count(*) from public.brain_dump_sessions where user_id = '11111111-1111-1111-1111-111111111111')),
   0::bigint,
   'their settings, profile, AI usage and brain dumps are gone'
+);
+select is(
+  (select count(*) from public.day_setups where user_id = '11111111-1111-1111-1111-111111111111'), 0::bigint,
+  'their day setups are gone'
 );
 
 -- Nobody else is touched.

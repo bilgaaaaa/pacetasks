@@ -99,6 +99,12 @@ describe("rolloverPatch", () => {
   });
 
   it("parks a task as someday without a date", () => {
-    expect(rolloverPatch(task, "someday", TODAY)).toEqual({ status: "someday", due_date: null, due_kind: null });
+    expect(rolloverPatch(task, "someday", TODAY)).toEqual({
+      status: "someday",
+      due_date: null,
+      due_kind: null,
+      planned_date: null,
+      planned_part: null,
+    });
   });
 });

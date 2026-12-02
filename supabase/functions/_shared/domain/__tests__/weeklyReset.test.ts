@@ -136,7 +136,13 @@ describe("reset decisions", () => {
 
   it("moves or parks the task for a destination", () => {
     expect(resetPatch(task, "tomorrow", TODAY)).toEqual({ due_date: "2026-09-29", due_kind: "on" });
-    expect(resetPatch(task, "someday", TODAY)).toEqual({ status: "someday", due_date: null, due_kind: null });
+    expect(resetPatch(task, "someday", TODAY)).toEqual({
+      status: "someday",
+      due_date: null,
+      due_kind: null,
+      planned_date: null,
+      planned_part: null,
+    });
   });
 
   it("does not patch the task for delete and keep", () => {

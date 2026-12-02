@@ -7,7 +7,7 @@ to capture personal tasks the moment they think of them, then get them done
 before or after work. It plans around the time and energy you really have, and
 you compete only with your own past pace.
 
-- **App:** Expo SDK 57 (React Native 0.86, TypeScript)
+- **App:** Expo SDK 58 (React Native 0.88, TypeScript); uses the iOS scene life cycle, which apps built with Xcode 27 need to launch
 - **Backend:** Supabase (Postgres with row-level security, Auth, Realtime, one Edge Function)
 - **Status:** ready for the first TestFlight build; iPhone only for v1
 
@@ -20,6 +20,7 @@ you compete only with your own past pace.
 5. [Tests](#tests)
 6. [Web demo](#web-demo)
 7. [Build for TestFlight and the App Store](#build-for-testflight-and-the-app-store)
+   - [PaceTasks Pro](#pacetasks-pro)
 8. [Privacy policy and support page](#privacy-policy-and-support-page)
 9. [Project structure](#project-structure)
 10. [Working together](#working-together)
@@ -38,8 +39,17 @@ you compete only with your own past pace.
     **Done** logs how long it took and offers the next one; **Not now** skips it.
   - **Fit my time** asks how much time (5 min to 1 hour) and energy (low, normal,
     high) you have, then lists the tasks that fit back to back.
-- **Week strip** — this week at a glance, with a dot under each day that has
-  tasks due.
+- **Week strip** — the week at a glance, with a dot under each day that has
+  tasks dated there. Tap any day to show it in place of today, ‹ › for another
+  week: a later day lists what is set for it, and tasks added while it shows
+  are set for it; an earlier day lists what was finished. **Today** goes back.
+  Swiping the list sideways turns one day at a time: left for the next day,
+  right for the one before, up to three days either side of today. The list's
+  heading reads "Today's plan", "Tomorrow's plan" or "The plan".
+- **Calendars switch** — beside the greeting. Open: the day's events and
+  reminders (Apple, Google and every account picked in the DeskFocus tab) show
+  under their own heading next to the PaceTasks tasks; closed: only PaceTasks
+  tasks. A reminder's circle checks it off in Reminders.
 - **Carried over** — when earlier tasks are still open, one slim row
   ("4 tasks carried over · Review") proposes where each should go: Today,
   Tomorrow, the Weekend or Someday. Change any of them, then apply.
@@ -81,6 +91,19 @@ you compete only with your own past pace.
   without deleting it.
 - **Day cleared card** — appears once nothing is left, with today's count,
   minutes and streak.
+
+### DeskFocus (iPhone tab)
+
+- **Accounts** — **Apple Calendar and Reminders**: one tap connects iCloud and
+  every calendar account on the iPhone. **Google Calendar** comes in through
+  the Google account added to the iPhone (Settings › Calendar › Accounts); the
+  tab shows which Google accounts are connected.
+- **Calendars and reminder lists** — every one, grouped by account, with a switch:
+  what the DeskFocus widget and Today's calendar switch show. Undated reminders on/off.
+- **Widget look and focus length** — glass and accent colors, and the length ▶ uses.
+  Colored glass always reads light on dark; **Clear glass** follows the iPhone's
+  light or dark mode, with the accent in a deeper shade on light backgrounds.
+- The gear on the widget opens this tab (`pacetasks://deskfocus-settings`).
 
 ### Pace
 
@@ -302,20 +325,23 @@ reload. To export a static build:
 EXPO_PUBLIC_DEMO_MODE=1 npx expo export --platform web
 ```
 
-The website ([bilgaaaaa/PaceTasksWebsite](https://github.com/bilgaaaaa/PaceTasksWebsite))
-builds this export every day and serves it at `/PaceTasksWebsite/demo/`. It sets
-`WEB_BASE_URL` to that path, which `app.config.js` turns into the export's base
-URL so its scripts load from there. After a UI change, refresh the website's
-screenshots with both repositories cloned side by side:
+The website's "Try PaceTasks in your browser" opens this export, which
+[bilgaaaaa/PaceTasksWebsite](https://github.com/bilgaaaaa/PaceTasksWebsite) builds
+every day and serves at `/PaceTasksWebsite/demo/`. It sets `WEB_BASE_URL` to that
+path, which `app.config.js` turns into the export's base URL so its scripts load
+from there. After a UI change, refresh the website's phone screens in
+`docs/screens/`:
 
 ```bash
-npm run site:screens -- ../PaceTasksWebsite/screens
+npm run site:screens
 ```
 
 ## Build for TestFlight and the App Store
 
-Builds run on Expo's servers (EAS), so no Xcode is needed. Needs the Apple
-Developer Program membership and a free Expo account.
+Needs the Apple Developer Program membership. A build can run on Expo's servers
+(EAS, below) or, when the free EAS quota for the month is used up, on a
+GitHub-hosted Mac ([TestFlight from GitHub](#testflight-from-github)). The
+GitHub path does not use an Expo account.
 
 ### One-time setup
 
@@ -337,8 +363,19 @@ missing (or when demo mode is set), so a broken build never reaches a phone.
 ### Put the app on your iPhone (TestFlight)
 
 ```bash
-npm run ios:testflight         # builds, then uploads to App Store Connect by itself
+npm run ios:testflight         # builds and uploads; Team (Expo) gets it on its own
 ```
+
+The command builds with the `testflight` profile and uploads to App Store Connect, where the internal
+**Team (Expo)** group gets every build on its own. The external **testers** group still needs each build
+added: App Store Connect → TestFlight → the build → **Group +** → testers → **Submit for Review**
+(Apple usually clears it within minutes). EAS can do this step itself only on a paid plan, or on the free
+plan once an App Store Connect API key is connected in the Expo project settings.
+
+TestFlight builds use the `testflight` profile, which sets `EXPO_PUBLIC_TESTER_BUILD=1`: every Pro
+feature is unlocked for you and your testers, with no purchase. The build for the App Store comes from
+`npm run ios:release` (the `production` profile), where Pro is sold as usual. Don't send a TestFlight
+build to App Review.
 
 The first run asks you to sign in with your Apple ID and lets EAS create the
 certificate, the profile and the App Store Connect app for `com.pacetasks.app`.
@@ -352,10 +389,96 @@ phone and accept the invite. Internal builds need no review.
 2. App Store Connect → TestFlight → **External Testing** → create a group, add
    the build, and fill in the test info (what to test, feedback email).
 3. The first build goes through a short Beta App Review (usually under a day).
-4. Turn on **Public Link** for the group and send the link. Friends install
+4. Add each new build to the group, as above, so it reaches the group's testers.
+5. Turn on **Public Link** for the group and send the link. Friends install
    TestFlight, open the link, and get every new build automatically.
 
 Each build expires after 90 days; `npm run ios:testflight` again replaces it.
+
+### TestFlight from GitHub
+
+Two workflows. Use the macOS one when the free EAS quota is used up: it does not
+call EAS, so it spends no cloud build and needs no `EXPO_TOKEN`.
+
+#### GitHub-hosted Mac (no EAS quota)
+
+`.github/workflows/testflight-macos.yml` runs on a GitHub macOS runner. It
+generates the Xcode project with `expo prebuild`, archives with `xcodebuild`,
+and uploads to TestFlight. Apple signs the app and the DeskFocus widget during
+the upload (`-allowProvisioningUpdates` and an App Store Connect API key). The
+archive itself is only checked, and nothing is uploaded, when those secrets are
+missing.
+
+Once the workflow is on `main`, start it by hand: **Actions → TestFlight (macOS runner) → Run workflow**,
+and leave the branch on `main`.
+
+Add the secrets under **Settings → Secrets and variables → Actions**. The four
+Apple ones are the same names used for the other apps. Create the key in
+App Store Connect → **Users and Access → Integrations → App Store Connect API**,
+with **Admin** access, and download the `.p8` once (Apple will not show it again).
+
+| Secret | What to paste |
+| --- | --- |
+| `APP_STORE_CONNECT_KEY_ID` | The key's Key ID |
+| `APP_STORE_CONNECT_ISSUER_ID` | The issuer ID shown above the keys |
+| `APP_STORE_CONNECT_PRIVATE_KEY` | The whole `.p8` file, including the BEGIN and END lines |
+| `APPLE_TEAM_ID` | The 10-character team id. This app's team, also in `app.json`, is `835R3WR9AL` |
+| `EXPO_PUBLIC_SUPABASE_URL` | The same address as in `.env` and the EAS production environment |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | The publishable key, never the service-role key |
+
+`EXPO_PUBLIC_REVENUECAT_IOS_KEY` is optional. The workflow sets
+`EXPO_PUBLIC_TESTER_BUILD=1`, the same switch as the EAS `testflight` profile,
+so Pro is unlocked for testers either way. Set the key as well when a tester
+should be able to make a sandbox purchase.
+
+The build number is one higher than the newest build of this `version` already
+in App Store Connect (`scripts/iosBuildNumber.js`). EAS keeps a separate counter.
+After a build from this workflow, the next EAS build of the same version can be
+rejected until you set that counter forward:
+
+```bash
+eas build:version:set --platform ios
+```
+
+Or raise `version` in `app.json`. Don't run both workflows at the same time for
+the same version: each chooses its number before the upload, and they can pick
+the same one.
+
+The same run compiles DeskFocus for Mac, unsigned. That check does not block
+the upload.
+
+Apple still processes the binary for a few minutes after the upload succeeds.
+It then shows in **App Store Connect → TestFlight**. Add it to a testers group
+the same way as an EAS build. This upload does not send the app to App Review.
+It always unlocks Pro for testers, so a build for the store still comes from
+`npm run ios:release`.
+
+The DeskFocus widget is generated as an iPhone and iPad extension.
+`plugins/withIphoneOnlyTargets.js` narrows it to iPhone during prebuild, for
+this workflow and for EAS, because App Store Connect rejects an iPad extension
+inside an iPhone-only app.
+
+The first upload can fail while Apple creates signing for the two bundle ids
+`com.pacetasks.app` and `com.pacetasks.app.deskfocus` (the widget), the App
+Group `group.com.pacetasks.app`, Sign in with Apple, and Push Notifications.
+A team that already built with EAS usually has these. If the export says the
+team has too many distribution certificates, revoke an unused one in the
+developer account and run the workflow again. The log artifact
+`testflight-macos-logs` has the Xcode output.
+
+#### EAS cloud (uses the monthly quota)
+
+`.github/workflows/testflight.yml` runs the type check, the tests and
+`expo-doctor` on Linux, then queues `eas build --profile testflight --auto-submit`.
+
+- **Once:** create an access token at expo.dev (Account settings → Access tokens)
+  and save it as the repository secret `EXPO_TOKEN`.
+- **Each build:** **Actions → TestFlight → Run workflow**. A push to the branch
+  `release/testflight` also starts it.
+
+`eas build --local` on your own Mac still asks Expo for the stored certificate
+and the remote build number, so it needs `EXPO_TOKEN` and does not avoid an
+Expo account. The workflow above is the path that does not.
 
 ### Accounts for testers
 
@@ -372,14 +495,60 @@ sender only delivers to members of the Supabase team. Set it in Supabase →
   `eas device:create`. Repeat the two `eas env:create` lines with
   `--environment preview` to use it.
 - The version shown in the store is `version` in `app.json`; raise it for each
-  release (1.0.0 → 1.0.1 → 1.1.0). Build numbers are kept by EAS and go up by
-  themselves. The new version prompt compares this version, so a release that
-  keeps the same one is never offered to people.
+  release (1.0.0 → 1.0.1 → 1.1.0). EAS build numbers go up on their own. The
+  GitHub macOS workflow takes the next number from App Store Connect instead
+  (see [TestFlight from GitHub](#testflight-from-github)). The new version
+  prompt compares this version, so a release that keeps the same one is never
+  offered to people.
 - The app is iPhone-only for now (`supportsTablet: false`): no iPad layout has
   been designed, and Apple does not let iPad support be removed once shipped.
 - The icon and splash images live in `assets/`. They are drawn by
   `design/icon/build_icon_svgs.py` and rendered by
   `design/icon/render_icon_pngs.py` (needs Python with Playwright).
+
+### PaceTasks Pro
+
+One Pro, bought on iPhone, unlocks PaceTasks and DeskFocus for Mac. On iPhone it covers Brain Dump, the
+Pace tab beyond today and Siri. Purchases go through RevenueCat with StoreKit. The
+RevenueCat app user ID is the PaceTasks (Supabase) user ID, so the Mac sees the same Pro once it signs in
+to that account.
+
+One-time setup:
+
+1. App Store Connect › **Business**: accept the Paid Apps agreement, with bank and tax details.
+2. App Store Connect › PaceTasks › **Subscriptions**: create a group **PaceTasks Pro** with `pro_monthly`
+   (€2.99) and `pro_yearly` (€19.99, introductory offer: 1 week free). Then **In-App Purchases**: a
+   non-consumable `pro_lifetime` (€39.99, or the founding price).
+3. RevenueCat: a project with the PaceTasks iOS app (paste an App Store Connect in-app purchase key),
+   the entitlement `pro` attached to all three products, and a **current** offering with the three
+   packages.
+4. Add the public iOS key: `.env` for local builds, and on EAS
+   `eas env:create --environment production --name EXPO_PUBLIC_REVENUECAT_IOS_KEY --value appl_... --visibility plaintext`.
+
+`react-native-purchases` is pinned to 10.12.1: later versions need native libraries that CocoaPods
+no longer receives, so `pod install` (and EAS) can't find them. Before upgrading, check with
+`pod trunk info PurchasesHybridCommon` that the version its podspec asks for exists.
+
+#### The server's copy (for Siri)
+
+The app can't be trusted to say who is Pro, so the server keeps its own copy in `pro_entitlements`,
+read by `is_pro()`. RevenueCat stays the source: `pro-sync` (called by the app whenever the store's
+answer changes) and `revenuecat-webhook` (renewals, cancellations, refunds, transfers, billing grace
+periods) always re-read the user from RevenueCat's API with the secret key.
+
+1. `npx supabase db push`, then
+   `npx supabase functions deploy siri pro-sync revenuecat-webhook`.
+2. `npx supabase secrets set REVENUECAT_SECRET_API_KEY=sk_... REVENUECAT_WEBHOOK_AUTH=<a long random string>`.
+3. RevenueCat › Integrations › **Webhooks**: URL
+   `https://<project-ref>.supabase.co/functions/v1/revenuecat-webhook`, Authorization header = the same
+   `REVENUECAT_WEBHOOK_AUTH` value.
+4. At launch: `npx supabase secrets set SIRI_REQUIRES_PRO=1`. Until then Siri works for everyone, like
+   TestFlight's unlocked Pro; once it is on, testers need a sandbox purchase to use Siri.
+
+Without the key (web demo, Android, a local build without it) nobody can buy, and Pro is unlocked for
+everyone. So set it before any App Store release. Sandbox tests: buy, then restore on a fresh install,
+cancel the trial, lifetime shows "You're Pro", and offline keeps Pro (the last status is kept a few days
+past renewal).
 
 ### Store listing and screenshots
 
@@ -394,34 +563,70 @@ sender only delivers to members of the Supabase team. Set it in Supabase →
 - The interface is English-only in v1, so the Italian and Turkish listings say
   so and keep the feature names in English.
 
-## Privacy policy and support page
+## Website, privacy policy, terms and support page
 
-`docs/` holds the public pages the app and the App Store listing link to:
-`privacy.html`, `support.html` and a small `index.html`, served for free by
-GitHub Pages.
+`docs/` is the public website for PaceTasks and DeskFocus (`mac/`), the Mac app
+and widget sold together with it, at **https://pacetasks.bilgalog.dev/**. The
+app and the App Store listing link to its pages, served for free by GitHub
+Pages. Plain HTML, CSS and JavaScript, no build step.
+
+| File | Purpose |
+| --- | --- |
+| `index.html` | Landing page: the hero with a working DeskFocus widget, a day with both apps, the two apps side by side |
+| `support.html` | Help and support, one part per app |
+| `privacy.html` | Privacy policy for both apps |
+| `terms.html` | Terms of use and the 14-day refund policy for App Store and Paddle purchases |
+| `CNAME` | The custom domain, `pacetasks.bilgalog.dev`, which GitHub Pages reads from here |
+| `site.css` | Shared look: PaceTasks' Sage theme, DeskFocus' ink panels and ember focus ring |
+| `site.js` | Starts the PaceTasks web demo inside the hero phone on wide screens |
+| `widget.js` | The DeskFocus widget preview: tasks, focus timer, apps hidden during focus |
+| `screens/` | Screenshots of the web demo |
+| `fonts/` | Bricolage Grotesque for headings, served from the site itself (SIL Open Font License) |
+| `og-image.png` | Link preview, rendered from the hero by `node design/site/build_og_image.mjs` |
+| `icon.png`, `deskfocus-icon.svg`, `grain.png` | Both app icons, and the grain the app lays over its hero card |
 
 1. The pages name Bilge Ozcanbaz as the developer and `pacetasks@bilgalog.dev`
-   as the contact address (forwarded by Cloudflare Email Routing); update both
-   files if either changes.
+   as the contact address (forwarded by Cloudflare Email Routing), in the policy
+   texts and every footer; update all four pages if either changes.
 2. On GitHub: **Settings → Pages → Deploy from a branch**, branch `main`,
    folder `/docs`.
-3. The pages appear at `https://bilgaaaaa.github.io/pacetasks/`. The app's links
-   (`src/lib/links.ts`) already point there.
+3. Custom domain: Cloudflare has a DNS-only (grey cloud) CNAME `pacetasks` →
+   `bilgaaaaa.github.io`, and `docs/CNAME` names the domain. Once GitHub has
+   issued the certificate, tick **Settings → Pages → Enforce HTTPS**. The old
+   address, `https://bilgaaaaa.github.io/pacetasks/`, redirects to the new one,
+   so the app's links (`src/lib/links.ts`) keep working.
+4. "Try PaceTasks in your browser" opens the web demo that
+   `bilgaaaaa/PaceTasksWebsite` builds and publishes; keep that site running or
+   change the two demo links in `index.html`.
+5. "Download DeskFocus for Mac" still points to the releases of the old
+   `bilgaaaaa/deskfocus` repository. Once `mac/Scripts/release.sh --publish` has
+   published the first `mac-v` release here, switch the links in `index.html`
+   and `support.html` to `https://github.com/bilgaaaaa/pacetasks/releases/latest`.
+6. Preview locally with `python3 -m http.server 4173` inside `docs/`, then open
+   http://localhost:4173.
 
-When what the app stores changes (a new table, an AI provider, analytics),
-update `docs/privacy.html` in the same pull request.
+When what either app stores changes (a new table, an AI provider, analytics, a
+payment provider), update `docs/privacy.html` in the same pull request, and
+change its effective date. When PaceTasks is live,
+replace "coming soon to iPhone" in `index.html` with the App Store link, and add
+the bundle price where the comment in its "Two apps, sold together" section says.
+Once DeskFocus shows PaceTasks tasks, remove the "coming soon" wording from
+`index.html` (search for "coming soon").
 
 ## Project structure
 
 ```
 App.tsx                    Root: theme provider, session, the three tabs
 app.json, eas.json         Expo config and EAS build profiles
-app.config.js              stops an EAS build that has no Supabase settings
+app.config.js              stops an EAS build that has no Supabase settings; applies IOS_BUILD_NUMBER for the GitHub archive
+scripts/                   TestFlight build number (App Store Connect) and the store push entitlement
 store.config.json          App Store listing (EN, IT, TR) for `eas metadata:push`
 assets/                    App icon, splash images, notification icon, favicon
 design/icon/               Scripts and SVG sources for the icon set
 design/store/              App Store screenshots and the script that builds them
-docs/                      Public pages (privacy policy, support) for GitHub Pages
+design/site/               Script that renders the website's link preview
+docs/                      Website for PaceTasks and DeskFocus (landing, privacy, terms, support) at pacetasks.bilgalog.dev
+mac/                       DeskFocus for Mac (Swift, XcodeGen): menu bar app, desktop widget, Sparkle updates; see mac/README.md
 src/screens/               TaskListScreen (Today), StatsScreen (Pace), SettingsScreen
 src/components/            Presentational pieces: sheets, cards, rows, buttons
 src/hooks/                 One hook per feature; all data access for a screen goes through these
@@ -432,8 +637,11 @@ supabase/migrations/       Database schema, security policies and functions
 supabase/templates/        The sign-up and sign-in emails, pasted into the Supabase dashboard
 supabase/tests/database/   pgTAP tests for the database
 supabase/functions/_shared/domain/   Pure TypeScript shared by the app and Edge Functions (`@domain/...`)
-supabase/functions/_shared/server/   Deno-only server code: AI layer, Brain Dump service
+supabase/functions/_shared/server/   Deno-only server code: AI layer, Brain Dump, Siri and Pro services
 supabase/functions/brain-dump/       The Brain Dump Edge Function
+supabase/functions/siri/             What Siri calls: add, what's next, today
+supabase/functions/pro-sync/         Refreshes the caller's Pro state from RevenueCat
+supabase/functions/revenuecat-webhook/  RevenueCat's subscription events
 supabase/functions/_eval/            AI evaluation set and runner (never deployed)
 ```
 
@@ -492,5 +700,15 @@ The full conventions are in `.cursor/rules/pacetasks.mdc`.
   — the EAS environment for that profile has no Supabase values. Run the two
   `eas env:create` lines from [Build for TestFlight](#build-for-testflight-and-the-app-store)
   with that profile's `--environment`.
+- **The GitHub macOS workflow archives and then skips the upload** — one of
+  `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`,
+  `APP_STORE_CONNECT_PRIVATE_KEY` or `APPLE_TEAM_ID` is not set. The warning
+  names it.
+- **The upload fails on a profile, an App Group, or "maximum number of certificates"**
+  — see [GitHub-hosted Mac](#github-hosted-mac-no-eas-quota). The widget's bundle
+  id is `com.pacetasks.app.deskfocus`.
+- **An EAS build is rejected because its build number is not higher** — a GitHub
+  macOS upload got there first. Run `eas build:version:set --platform ios` and
+  set the counter to that build number, or raise `version` in `app.json`.
 - **The privacy or support link opens "not found"** — GitHub Pages is not
   enabled yet. See [Privacy policy and support page](#privacy-policy-and-support-page).

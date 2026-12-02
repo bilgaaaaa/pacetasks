@@ -1,15 +1,17 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { OUTPUT_DIR, runJourney } from "./harness.mjs";
+import { fileURLToPath } from "node:url";
+import { runJourney } from "./harness.mjs";
 
-// Photographs the web demo for the website (bilgaaaaa/PaceTasksWebsite), on the same
-// fixed Monday as the simulated journey. After a UI change, with both repositories
-// side by side: `npm run site:screens -- ../PaceTasksWebsite/screens`.
+// Photographs the web demo for the website's phone screens (docs/screens), on the same
+// fixed Monday as the simulated journey. After a UI change: `npm run site:screens`
+// (pass another folder to write the screens somewhere else).
 
-const SCREENS_DIR = resolve(process.argv[2] ?? join(OUTPUT_DIR, "site-screens"));
+const SITE_SCREENS_DIR = fileURLToPath(new URL("../docs/screens/", import.meta.url));
+const SCREENS_DIR = resolve(process.argv[2] ?? SITE_SCREENS_DIR);
 const BRAIN_DUMP_TEXT = "Tomorrow call the vet, domani comprare il pane, cuma günü faturayı öde";
 // A task set for this evening, with the nudge picked before it, for the website's "start time and reminder".
-const TIMED_TASK = { title: "Buy cat food", time: "At 18:00", reminder: "15 min", hint: "We'll nudge you at 17:45 today." };
+const TIMED_TASK = { title: "Buy cat food", hour: "18", reminder: "15 min", hint: "We'll nudge you at 17:45 today." };
 const WEBP_QUALITY = 0.86;
 
 await mkdir(SCREENS_DIR, { recursive: true });
@@ -85,9 +87,10 @@ const passed = await runJourney("site-screens", async ({ page, baseUrl, step }) 
   await step("Start time and reminder", async () => {
     await page.getByLabel("Add a task").click();
     await page.getByPlaceholder("What needs doing?").fill(TIMED_TASK.title);
-    await page.getByLabel("Start time and reminder").click();
-    await page.getByText("Set a start time").click();
-    await page.getByLabel(TIMED_TASK.time).click();
+    // The same taps as the simulated journey: the Time row, "At", then the hour typed in.
+    await page.getByLabel("Time and reminder").click();
+    await page.getByRole("radio", { name: "At", exact: true }).click();
+    await page.getByLabel(/^hour, /).fill(TIMED_TASK.hour);
     await page.getByRole("radio", { name: TIMED_TASK.reminder, exact: true }).last().click();
     await page.getByText(TIMED_TASK.hint).waitFor();
     await saveScreen(page, "add-task-time");

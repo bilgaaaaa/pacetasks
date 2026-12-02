@@ -1,12 +1,16 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { StyleSheet, useColorScheme } from "react-native";
+import { ImageStyle, StyleSheet, TextStyle, useColorScheme, ViewStyle } from "react-native";
 import { AppTheme, buildTheme } from "../lib/theme";
-import { AppearancePrefs, DEFAULT_APPEARANCE } from "../lib/appearance";
+import { useLocales } from "expo-localization";
+import { Language, languageFor, setLanguage } from "../i18n";
+import { AppearancePrefs, DEFAULT_APPEARANCE, resolveLanguage } from "../lib/appearance";
+import { syncWidgetLanguage } from "../lib/deskfocusBridge";
 import { loadAppearance, saveAppearance } from "../lib/appearanceStorage";
 
 interface ThemeContextValue {
   theme: AppTheme;
   appearance: AppearancePrefs;
+  language: Language; // the language on screen: the chosen one, or the phone's
   appearanceLoaded: boolean;
   updateAppearance: (patch: Partial<AppearancePrefs>) => void;
 }
@@ -15,6 +19,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 // Resolves the active theme from the saved appearance prefs and, in "system"
 // mode, the phone's light/dark setting (which updates live when it changes).
+// The app's language is resolved the same way and set before any screen renders.
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const systemScheme = useColorScheme();
   const [appearance, setAppearance] = useState<AppearancePrefs>(DEFAULT_APPEARANCE);
@@ -43,14 +48,23 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const scheme =
     appearance.themeMode === "system" ? (systemScheme === "dark" ? "dark" : "light") : appearance.themeMode;
+  // Set while rendering, not in an effect, so every text below already reads in this language.
+  const language = resolveLanguage(appearance.language, languageFor(useLocales()[0]?.languageCode));
+  setLanguage(language);
+
+  // The DeskFocus widget follows the same choice, once the saved one is known.
+  useEffect(() => {
+    if (appearanceLoaded) void syncWidgetLanguage(appearance.language);
+  }, [appearanceLoaded, appearance.language]);
+
   const theme = useMemo(
     () => buildTheme(scheme, appearance.accent, appearance.palette),
     [scheme, appearance.accent, appearance.palette]
   );
 
   const value = useMemo(
-    () => ({ theme, appearance, appearanceLoaded, updateAppearance }),
-    [theme, appearance, appearanceLoaded, updateAppearance]
+    () => ({ theme, appearance, language, appearanceLoaded, updateAppearance }),
+    [theme, appearance, language, appearanceLoaded, updateAppearance]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
@@ -62,9 +76,13 @@ export function useTheme(): ThemeContextValue {
   return context;
 }
 
+// One style per key, as StyleSheet.create takes them. React Native 0.88's types no longer export
+// StyleSheet.NamedStyles, and this constraint is what keeps values like "row" from widening to string.
+type NamedStyles<T> = { [P in keyof T]: ViewStyle | TextStyle | ImageStyle };
+
 // Theme-aware replacement for a module-level StyleSheet.create: styles are
 // built once per theme object and reused until the theme changes.
-export function makeStyles<T extends StyleSheet.NamedStyles<T>>(factory: (theme: AppTheme) => T) {
+export function makeStyles<T extends NamedStyles<T>>(factory: (theme: AppTheme) => T) {
   const cache = new WeakMap<AppTheme, T>();
   return function useStyles(): T {
     const { theme } = useTheme();

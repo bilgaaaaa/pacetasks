@@ -1,6 +1,7 @@
 import { TASK_LIMITS } from "@domain/task";
 import type { Task, TaskDraft, TaskTiming } from "@domain/task";
 import { addDays, toLocalDateKey } from "@domain/dates";
+import { nextOccurrenceDay } from "@domain/repeat";
 
 // In-memory tables behind demo mode. Shapes and defaults mirror supabase/migrations
 // so demo data behaves like the real database; it resets on every reload.
@@ -21,6 +22,7 @@ export const demoTables: Record<string, Row[]> = {
   user_settings: [],
   brain_dump_sessions: [],
   profiles: [],
+  day_setups: [],
 };
 
 // Mirror of public.delete_account: every table loses the demo user's rows, and
@@ -40,7 +42,17 @@ export function newDemoId(): string {
 export function withTableDefaults(table: string, row: Row): Row {
   const now = new Date().toISOString();
   if (table === "tasks") return { ...taskFromDraft({ title: row.title ?? "" }), ...row, postponed_count: 0 };
-  if (table === "user_settings") return { brain_dump_auto_create: false, updated_at: now, ...row };
+  if (table === "user_settings") {
+    return {
+      brain_dump_auto_create: false,
+      places: [],
+      duties: [],
+      usual_week: null,
+      week_plan_day: 0,
+      updated_at: now,
+      ...row,
+    };
+  }
   if (table === "brain_dump_sessions") return { id: newDemoId(), status: "proposed", created_at: now, ...row };
   if (table === "profiles") {
     return {
@@ -88,6 +100,33 @@ export function createDemoTask(draft: TaskDraft): Task {
   return { ...task };
 }
 
+// Mirror of public.complete_task: completes once and, for a repeating task, adds the next occurrence.
+export function completeDemoTask(taskId: string, actualMinutes: number | null, localDay: string): { completed: Task; next: Task | null } {
+  const task = demoTables.tasks.find((row) => row.id === taskId) as Task | undefined;
+  if (!task) throw new Error("complete_task: task not found");
+  if (task.status === "done") return { completed: { ...task }, next: null };
+
+  Object.assign(task, { status: "done", actual_minutes: actualMinutes, completed_at: new Date().toISOString() });
+  if (!task.repeat_rule || !task.repeat_anchor) return { completed: { ...task }, next: null };
+
+  const { id, created_at, completed_at, actual_minutes, status, postponed_count, ...copied } = task;
+  const next: Task = {
+    ...copied,
+    id: newDemoId(),
+    created_at: new Date().toISOString(),
+    completed_at: null,
+    actual_minutes: null,
+    status: "pending",
+    postponed_count: 0,
+    ai_confidence: null,
+    due_date: nextOccurrenceDay({ repeat_rule: task.repeat_rule, repeat_anchor: task.repeat_anchor, due_date: task.due_date }, localDay),
+    due_kind: "on",
+    repeat_source_id: id,
+  };
+  demoTables.tasks.push(next);
+  return { completed: { ...task }, next: { ...next } };
+}
+
 function taskFromDraft(draft: TaskDraft): Task {
   const tags = [...new Set((draft.tags ?? []).map((t) => t.trim()).filter(Boolean))];
   return {
@@ -99,7 +138,9 @@ function taskFromDraft(draft: TaskDraft): Task {
     timing: draft.timing ?? "anytime",
     category: draft.category?.trim() || null,
     scheduled_time: draft.scheduled_time?.trim() || null,
-    reminder_minutes_before: draft.scheduled_time?.trim() ? draft.reminder_minutes_before ?? null : null,
+    window_start: draft.window_start?.trim() || null,
+    window_end: draft.window_end?.trim() || null,
+    reminder_minutes_before: draft.scheduled_time?.trim() || draft.window_start?.trim() ? draft.reminder_minutes_before ?? null : null,
     status: "pending",
     created_at: new Date().toISOString(),
     completed_at: null,
@@ -114,6 +155,13 @@ function taskFromDraft(draft: TaskDraft): Task {
     source_language: draft.source_language ?? null,
     ai_confidence: draft.ai_confidence ?? null,
     postponed_count: 0,
+    repeat_rule: draft.repeat_rule ?? null,
+    repeat_anchor: draft.repeat_rule ? draft.due_date ?? toLocalDateKey(new Date()) : null,
+    repeat_source_id: null,
+    planned_date: null,
+    planned_part: null,
+    place_need: "anywhere",
+    someday_until: null,
   };
 }
 
