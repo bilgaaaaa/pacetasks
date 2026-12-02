@@ -1,5 +1,5 @@
 # Type-checks the DeskFocus iPhone widget and Live Activity (targets/deskfocus) whenever they change.
-# The Expo app is only compiled for iOS on EAS, so this is where a Swift mistake shows up first.
+# The Expo app itself is compiled on the TestFlight workflows, so this is where a Swift mistake shows up on a pull request.
 name: iOS widget
 
 on:

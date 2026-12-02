@@ -103,6 +103,7 @@
         }
       ],
       "@bacons/apple-targets",
+      "./plugins/withIphoneOnlyTargets",
       [
         "expo-speech-recognition",
         {

@@ -1,0 +1,308 @@
+# Archives PaceTasks on a GitHub-hosted Mac and uploads it to TestFlight.
+# This does not use EAS, so it spends no cloud-build quota and needs no EXPO_TOKEN.
+# Signing is Apple's automatic signing during export, with the same App Store Connect
+# API key Brunello uses. Without those secrets the archive still runs and the upload is skipped.
+# Start it by hand: Actions tab → TestFlight (macOS runner) → Run workflow, on main.
+name: TestFlight (macOS runner)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: testflight-macos
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  iphone:
+    name: iPhone archive
+    runs-on: macos-15
+    timeout-minutes: 60
+    env:
+      EXPO_NO_TELEMETRY: "1"
+      # Same switch as the EAS "testflight" profile: testers get Pro without a purchase.
+      EXPO_PUBLIC_TESTER_BUILD: "1"
+      EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+      EXPO_PUBLIC_REVENUECAT_IOS_KEY: ${{ secrets.EXPO_PUBLIC_REVENUECAT_IOS_KEY }}
+      LANG: en_US.UTF-8
+      LC_ALL: en_US.UTF-8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      # A stable Xcode. A beta can produce a binary App Store Connect refuses.
+      - name: Select the latest stable Xcode
+        run: |
+          latest=$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' ! -iname '*beta*' | sort -V | tail -1)
+          if [ -z "$latest" ]; then
+            echo "::error::This runner has no stable Xcode."
+            exit 1
+          fi
+          sudo xcode-select -s "$latest"
+          xcodebuild -version
+          if ! command -v pod >/dev/null; then
+            brew install cocoapods
+          fi
+          pod --version
+
+      - run: npm ci
+      - run: npm run typecheck
+
+      - name: Decide whether to upload
+        id: plan
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          upload=true
+          for name in APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_PRIVATE_KEY APPLE_TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::warning::Secret $name is not set."
+              upload=false
+            fi
+          done
+          if [ "$EXPO_PUBLIC_DEMO_MODE" = "1" ]; then
+            echo "::error::EXPO_PUBLIC_DEMO_MODE=1 would ship the in-memory demo. Unset it."
+            exit 1
+          fi
+          if [ "$upload" = true ]; then
+            for name in EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_ANON_KEY; do
+              if [ -z "${!name}" ]; then
+                echo "::error::Secret $name is not set, so this build could not reach Supabase. Add it before uploading (README: TestFlight from GitHub)."
+                exit 1
+              fi
+            done
+            if ! [[ "$APPLE_TEAM_ID" =~ ^[A-Za-z0-9]{10}$ ]]; then
+              echo "::error::APPLE_TEAM_ID should be the 10-character team id (app.json has 835R3WR9AL)."
+              exit 1
+            fi
+          else
+            echo "::warning::App Store Connect secrets are incomplete, so this run only checks that the iPhone app archives."
+            if [ -z "$EXPO_PUBLIC_SUPABASE_URL" ] || [ -z "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
+              echo "::warning::The Supabase secrets are also missing, so the archive cannot reach the server."
+            fi
+          fi
+          echo "upload=$upload" >> "$GITHUB_OUTPUT"
+
+      # EAS remote versioning does not apply. Ask App Store Connect, unless this run cannot upload.
+      - name: Choose the build number
+        id: version
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+        run: |
+          if [ "${{ steps.plan.outputs.upload }}" = "true" ]; then
+            number="$(node scripts/iosBuildNumber.js | tr -d '[:space:]')"
+          else
+            number="${{ github.run_number }}"
+            echo "Archive only: using GitHub run number $number"
+          fi
+          if ! [[ "$number" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+            echo "::error::The build number is not a CFBundleVersion, so it was not used."
+            exit 1
+          fi
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          echo "Build number: $number"
+
+      - name: Generate the iOS project
+        env:
+          IOS_BUILD_NUMBER: ${{ steps.version.outputs.number }}
+        run: |
+          npx expo prebuild --platform ios --clean --non-interactive
+          # Xcode's script phase does not see the setup-node PATH. An absolute path does.
+          echo "export NODE_BINARY=$(command -v node)" > ios/.xcode.env.local
+          node scripts/prepareIosArchive.js ios "$IOS_BUILD_NUMBER"
+          if grep -q 'TARGETED_DEVICE_FAMILY = "1,2"' ios/PaceTasks.xcodeproj/project.pbxproj; then
+            echo "::error::An embedded target still supports iPad, and this app does not."
+            exit 1
+          fi
+          built=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' ios/PaceTasks/Info.plist)
+          if [ "$built" != "$IOS_BUILD_NUMBER" ]; then
+            echo "::error::prebuild wrote CFBundleVersion $built, not $IOS_BUILD_NUMBER"
+            exit 1
+          fi
+
+      # Ad-hoc signature so the archive needs no certificate yet. Export replaces it
+      # with App Store signing. The widget target is generated as iPhone+iPad;
+      # TARGETED_DEVICE_FAMILY=1 keeps it inside this iPhone-only app.
+      # The sdk-specific identity in the Expo project would otherwise win over a plain override.
+      - name: Archive
+        env:
+          IOS_BUILD_NUMBER: ${{ steps.version.outputs.number }}
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -workspace ios/PaceTasks.xcworkspace \
+            -scheme PaceTasks \
+            -configuration Release \
+            -destination "generic/platform=iOS" \
+            -archivePath "$RUNNER_TEMP/PaceTasks.xcarchive" \
+            -skipMacroValidation \
+            -skipPackagePluginValidation \
+            CODE_SIGN_STYLE=Manual \
+            "CODE_SIGN_IDENTITY=-" \
+            "CODE_SIGN_IDENTITY[sdk=iphoneos*]=-" \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            "DEVELOPMENT_TEAM=" \
+            "PROVISIONING_PROFILE_SPECIFIER=" \
+            "PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]=" \
+            CURRENT_PROJECT_VERSION="$IOS_BUILD_NUMBER" \
+            TARGETED_DEVICE_FAMILY=1 \
+            | tee archive.log | grep -E "error:|warning: |ARCHIVE SUCCEEDED|ARCHIVE FAILED" | grep -v "SourcePackages/checkouts" || true
+          grep -q "ARCHIVE SUCCEEDED" archive.log
+
+      - name: Check the widget and the version
+        env:
+          IOS_BUILD_NUMBER: ${{ steps.version.outputs.number }}
+        run: |
+          APP="$RUNNER_TEMP/PaceTasks.xcarchive/Products/Applications/PaceTasks.app"
+          if [ ! -d "$APP/PlugIns" ]; then
+            echo "::error::The archive has no PlugIns directory, so the DeskFocus widget was not embedded."
+            exit 1
+          fi
+          expected_version="$(node -p "require('./app.json').expo.version")"
+          app_build=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$APP/Info.plist")
+          app_version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Info.plist")
+          echo "App $app_version ($app_build)"
+          if [ "$app_build" != "$IOS_BUILD_NUMBER" ] || [ "$app_version" != "$expected_version" ]; then
+            echo "::error::The app was archived as $app_version ($app_build), expected $expected_version ($IOS_BUILD_NUMBER)."
+            exit 1
+          fi
+          codesign -d --entitlements :- --xml "$APP" > app-entitlements.plist 2>/dev/null || true
+          echo "App entitlements:"
+          cat app-entitlements.plist
+          grep -q "group.com.pacetasks.app" app-entitlements.plist
+          if grep -q "aps-environment" app-entitlements.plist && grep -q ">development<" app-entitlements.plist; then
+            echo "::error::aps-environment is still development, so App Store Connect would reject the upload."
+            exit 1
+          fi
+          found=0
+          while IFS= read -r appex; do
+            found=1
+            ext_build=$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$appex/Info.plist")
+            ext_version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$appex/Info.plist")
+            echo "$(basename "$appex") $ext_version ($ext_build)"
+            if [ "$ext_build" != "$app_build" ] || [ "$ext_version" != "$app_version" ]; then
+              echo "::error::$(basename "$appex") is $ext_version ($ext_build), which does not match the app."
+              exit 1
+            fi
+            codesign -d --entitlements :- --xml "$appex" > widget-entitlements.plist 2>/dev/null || true
+            echo "Widget entitlements:"
+            cat widget-entitlements.plist
+            grep -q "group.com.pacetasks.app" widget-entitlements.plist
+          done < <(find "$APP/PlugIns" -name '*.appex' -print)
+          if [ "$found" = "0" ]; then
+            echo "::error::The archive embedded no app extension."
+            exit 1
+          fi
+
+      - name: Say what is missing for the upload
+        if: steps.plan.outputs.upload != 'true'
+        run: echo "::warning::The iPhone app archived, but the App Store Connect secrets are not set, so nothing was uploaded."
+
+      - name: Upload to TestFlight
+        if: steps.plan.outputs.upload == 'true'
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          node scripts/iosBuildNumber.js --write-key "$RUNNER_TEMP/AuthKey.p8"
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$APPLE_TEAM_ID</string>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+            <key>uploadSymbols</key><true/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/PaceTasks.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+            -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID" \
+            | tee upload.log | grep -E "error:|warning: |Upload|EXPORT SUCCEEDED|EXPORT FAILED" || true
+          grep -q "EXPORT SUCCEEDED" upload.log
+
+      - name: Remove the key file
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+
+      - name: Keep the logs when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testflight-macos-logs
+          path: |
+            archive.log
+            upload.log
+            app-entitlements.plist
+            widget-entitlements.plist
+          if-no-files-found: ignore
+
+  # The same unsigned build as mac.yml. continue-on-error keeps a Mac-only
+  # failure from blocking the iPhone upload.
+  mac:
+    name: DeskFocus for Mac
+    runs-on: macos-15
+    timeout-minutes: 30
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: mac
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Select newest Xcode
+        run: |
+          latest=$(find /Applications -maxdepth 1 -type d -name 'Xcode_*.app' ! -iname '*beta*' | sort -V | tail -1)
+          sudo xcode-select -s "$latest"
+          xcodebuild -version
+
+      - name: Build
+        id: build
+        run: |
+          set +e
+          xcodebuild build \
+            -project Deskfocus.xcodeproj \
+            -scheme Deskfocus \
+            -configuration Debug \
+            -destination 'platform=macOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            | tee build.log
+          status=${PIPESTATUS[0]}
+          set -e
+          grep -E ": error: " build.log | sort -u | head -20 | sed 's/^/::error::/' || true
+          exit $status
+
+      - name: Mac compile does not block TestFlight
+        if: steps.build.outcome == 'failure'
+        run: echo "::warning::DeskFocus for Mac did not compile. The iPhone archive is not affected."

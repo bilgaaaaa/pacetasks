@@ -327,8 +327,10 @@ EXPO_PUBLIC_DEMO_MODE=1 npx expo export --platform web
 
 ## Build for TestFlight and the App Store
 
-Builds run on Expo's servers (EAS), so no Xcode is needed. Needs the Apple
-Developer Program membership and a free Expo account.
+Needs the Apple Developer Program membership. A build can run on Expo's servers
+(EAS, below) or, when the free EAS quota for the month is used up, on a
+GitHub-hosted Mac ([TestFlight from GitHub](#testflight-from-github)). The
+GitHub path does not use an Expo account.
 
 ### One-time setup
 
@@ -384,22 +386,88 @@ Each build expires after 90 days; `npm run ios:testflight` again replaces it.
 
 ### TestFlight from GitHub
 
-`.github/workflows/testflight.yml` makes the same build without the Mac: it runs the type check, the tests
-and `expo-doctor`, then queues `eas build --profile testflight --auto-submit` on EAS.
+Two workflows. Use the macOS one when the free EAS quota is used up: it does not
+call EAS, so it spends no cloud build and needs no `EXPO_TOKEN`.
 
-- **Once:** create an access token at expo.dev (Account settings → Access tokens) and save it in GitHub as the
-  repository secret `EXPO_TOKEN` (Settings → Secrets and variables → Actions → New repository secret).
-- **Each build:** push the commit to build to the branch `release/testflight`
-  (`git push origin main:release/testflight --force`), or, once the workflow is on `main`, press
-  **Run workflow** under Actions → TestFlight. The build reaches TestFlight about half an hour later.
+#### GitHub-hosted Mac (no EAS quota)
 
-When EAS has no cloud builds left (the free plan has a monthly limit), build on the Mac instead; it needs
-Xcode and `brew install fastlane`, and uses the same profile and EAS settings:
+`.github/workflows/testflight-macos.yml` runs on a GitHub macOS runner. It
+generates the Xcode project with `expo prebuild`, archives with `xcodebuild`,
+and uploads to TestFlight. Apple signs the app and the DeskFocus widget during
+the upload (`-allowProvisioningUpdates` and an App Store Connect API key). The
+archive itself is only checked, and nothing is uploaded, when those secrets are
+missing.
+
+Once the workflow is on `main`, start it by hand: **Actions → TestFlight (macOS runner) → Run workflow**,
+and leave the branch on `main`.
+
+Add the secrets under **Settings → Secrets and variables → Actions**. The four
+Apple ones are the same names used for the other apps. Create the key in
+App Store Connect → **Users and Access → Integrations → App Store Connect API**,
+with **Admin** access, and download the `.p8` once (Apple will not show it again).
+
+| Secret | What to paste |
+| --- | --- |
+| `APP_STORE_CONNECT_KEY_ID` | The key's Key ID |
+| `APP_STORE_CONNECT_ISSUER_ID` | The issuer ID shown above the keys |
+| `APP_STORE_CONNECT_PRIVATE_KEY` | The whole `.p8` file, including the BEGIN and END lines |
+| `APPLE_TEAM_ID` | The 10-character team id. This app's team, also in `app.json`, is `835R3WR9AL` |
+| `EXPO_PUBLIC_SUPABASE_URL` | The same address as in `.env` and the EAS production environment |
+| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | The publishable key, never the service-role key |
+
+`EXPO_PUBLIC_REVENUECAT_IOS_KEY` is optional. The workflow sets
+`EXPO_PUBLIC_TESTER_BUILD=1`, the same switch as the EAS `testflight` profile,
+so Pro is unlocked for testers either way. Set the key as well when a tester
+should be able to make a sandbox purchase.
+
+The build number is one higher than the newest build of this `version` already
+in App Store Connect (`scripts/iosBuildNumber.js`). EAS keeps a separate counter.
+After a build from this workflow, the next EAS build of the same version can be
+rejected until you set that counter forward:
 
 ```bash
-npx eas-cli build --platform ios --profile testflight --local --output pacetasks.ipa
-npx eas-cli submit --platform ios --profile testflight --path pacetasks.ipa
+eas build:version:set --platform ios
 ```
+
+Or raise `version` in `app.json`. Don't run both workflows at the same time for
+the same version: each chooses its number before the upload, and they can pick
+the same one.
+
+The same run compiles DeskFocus for Mac, unsigned. That check does not block
+the upload.
+
+Apple still processes the binary for a few minutes after the upload succeeds.
+It then shows in **App Store Connect → TestFlight**. Add it to a testers group
+the same way as an EAS build. This upload does not send the app to App Review.
+It always unlocks Pro for testers, so a build for the store still comes from
+`npm run ios:release`.
+
+The DeskFocus widget is generated as an iPhone and iPad extension.
+`plugins/withIphoneOnlyTargets.js` narrows it to iPhone during prebuild, for
+this workflow and for EAS, because App Store Connect rejects an iPad extension
+inside an iPhone-only app.
+
+The first upload can fail while Apple creates signing for the two bundle ids
+`com.pacetasks.app` and `com.pacetasks.app.deskfocus` (the widget), the App
+Group `group.com.pacetasks.app`, Sign in with Apple, and Push Notifications.
+A team that already built with EAS usually has these. If the export says the
+team has too many distribution certificates, revoke an unused one in the
+developer account and run the workflow again. The log artifact
+`testflight-macos-logs` has the Xcode output.
+
+#### EAS cloud (uses the monthly quota)
+
+`.github/workflows/testflight.yml` runs the type check, the tests and
+`expo-doctor` on Linux, then queues `eas build --profile testflight --auto-submit`.
+
+- **Once:** create an access token at expo.dev (Account settings → Access tokens)
+  and save it as the repository secret `EXPO_TOKEN`.
+- **Each build:** **Actions → TestFlight → Run workflow**. A push to the branch
+  `release/testflight` also starts it.
+
+`eas build --local` on your own Mac still asks Expo for the stored certificate
+and the remote build number, so it needs `EXPO_TOKEN` and does not avoid an
+Expo account. The workflow above is the path that does not.
 
 ### Accounts for testers
 
@@ -416,9 +484,11 @@ sender only delivers to members of the Supabase team. Set it in Supabase →
   `eas device:create`. Repeat the two `eas env:create` lines with
   `--environment preview` to use it.
 - The version shown in the store is `version` in `app.json`; raise it for each
-  release (1.0.0 → 1.0.1 → 1.1.0). Build numbers are kept by EAS and go up by
-  themselves. The new version prompt compares this version, so a release that
-  keeps the same one is never offered to people.
+  release (1.0.0 → 1.0.1 → 1.1.0). EAS build numbers go up on their own. The
+  GitHub macOS workflow takes the next number from App Store Connect instead
+  (see [TestFlight from GitHub](#testflight-from-github)). The new version
+  prompt compares this version, so a release that keeps the same one is never
+  offered to people.
 - The app is iPhone-only for now (`supportsTablet: false`): no iPad layout has
   been designed, and Apple does not let iPad support be removed once shipped.
 - The icon and splash images live in `assets/`. They are drawn by
@@ -537,7 +607,8 @@ Once DeskFocus shows PaceTasks tasks, remove the "coming soon" wording from
 ```
 App.tsx                    Root: theme provider, session, the three tabs
 app.json, eas.json         Expo config and EAS build profiles
-app.config.js              stops an EAS build that has no Supabase settings
+app.config.js              stops an EAS build that has no Supabase settings; applies IOS_BUILD_NUMBER for the GitHub archive
+scripts/                   TestFlight build number (App Store Connect) and the store push entitlement
 store.config.json          App Store listing (EN, IT, TR) for `eas metadata:push`
 assets/                    App icon, splash images, notification icon, favicon
 design/icon/               Scripts and SVG sources for the icon set
@@ -618,5 +689,15 @@ The full conventions are in `.cursor/rules/pacetasks.mdc`.
   — the EAS environment for that profile has no Supabase values. Run the two
   `eas env:create` lines from [Build for TestFlight](#build-for-testflight-and-the-app-store)
   with that profile's `--environment`.
+- **The GitHub macOS workflow archives and then skips the upload** — one of
+  `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`,
+  `APP_STORE_CONNECT_PRIVATE_KEY` or `APPLE_TEAM_ID` is not set. The warning
+  names it.
+- **The upload fails on a profile, an App Group, or "maximum number of certificates"**
+  — see [GitHub-hosted Mac](#github-hosted-mac-no-eas-quota). The widget's bundle
+  id is `com.pacetasks.app.deskfocus`.
+- **An EAS build is rejected because its build number is not higher** — a GitHub
+  macOS upload got there first. Run `eas build:version:set --platform ios` and
+  set the counter to that build number, or raise `version` in `app.json`.
 - **The privacy or support link opens "not found"** — GitHub Pages is not
   enabled yet. See [Privacy policy and support page](#privacy-policy-and-support-page).
