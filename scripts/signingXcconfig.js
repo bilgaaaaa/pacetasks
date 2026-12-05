@@ -2,9 +2,11 @@
 // DeskfocusWidget only. A shared -xcconfig also reaches every Pod, and forcing
 // CODE_SIGN_IDENTITY = Apple Distribution there conflicts with pods that are
 // automatically signed for development (the second TestFlight run).
-// The identity is left empty on an upload: automatic signing chooses it, and
-// exportArchive re-signs for TestFlight. Pinning Apple Development would ask
-// for a development profile, which rejects aps-environment = production.
+// An upload does not set CODE_SIGN_IDENTITY. Writing it as an empty string
+// clears the identity, and Xcode then warns that the app "isn't code signed
+// but requires entitlements" (TestFlight run 3). The project's own identity
+// stays, with CODE_SIGN_STYLE = Automatic, so the archive is actually signed.
+// exportArchive re-signs that archive for distribution.
 const fs = require("fs");
 const path = require("path");
 
@@ -24,8 +26,6 @@ function appStoreTargetSettings(teamId) {
   return {
     CODE_SIGN_STYLE: "Automatic",
     DEVELOPMENT_TEAM: teamId,
-    CODE_SIGN_IDENTITY: "",
-    "CODE_SIGN_IDENTITY[sdk=iphoneos*]": "",
     PROVISIONING_PROFILE_SPECIFIER: "",
     "PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]": "",
     CODE_SIGNING_ALLOWED: "YES",
@@ -59,7 +59,7 @@ function formatSigningSettings(mode, teamId) {
   const lines = [
     "// PaceTasks and DeskfocusWidget only. Not passed with -xcconfig, so Pods are left alone.",
     mode === "app-store"
-      ? "// CODE_SIGN_IDENTITY is empty: automatic signing chooses it. exportArchive re-signs for distribution."
+      ? "// CODE_SIGN_IDENTITY is not set, so the target keeps its identity and is signed."
       : "// Ad-hoc identity. No certificate and no provisioning profile.",
   ];
   for (const [key, value] of Object.entries(settings)) lines.push(`${key} = ${value}`);
