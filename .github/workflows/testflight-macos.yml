@@ -1,12 +1,19 @@
 # Archives PaceTasks on a GitHub-hosted Mac and uploads it to TestFlight.
 # This does not use EAS, so it spends no cloud-build quota and needs no EXPO_TOKEN.
-# Signing is Apple's automatic signing during export, with the same App Store Connect
-# API key Brunello uses. Without those secrets the archive still runs and the upload is skipped.
+# Signing overrides go through an xcconfig (-xcconfig). A command-line setting is split
+# on the first "=", so CODE_SIGN_IDENTITY[sdk=iphoneos*]=- is not a usable override.
+# Upload is on by default and the run fails if a required secret is missing.
+# Turn the input off to archive only, with no certificate.
 # Start it by hand: Actions tab → TestFlight (macOS runner) → Run workflow, on main.
 name: TestFlight (macOS runner)
 
 on:
   workflow_dispatch:
+    inputs:
+      upload:
+        description: "Upload to TestFlight. Turn off to archive only, with no signing secrets."
+        type: boolean
+        default: true
 
 concurrency:
   group: testflight-macos
@@ -32,6 +39,58 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Decide whether to upload
+        id: plan
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          intend="${{ inputs.upload }}"
+          if [ "$intend" != "true" ] && [ "$intend" != "false" ]; then
+            echo "::error::The upload input must be true or false."
+            exit 1
+          fi
+          missing=()
+          for name in APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_PRIVATE_KEY APPLE_TEAM_ID; do
+            if [ -z "${!name}" ]; then
+              missing+=("$name")
+            fi
+          done
+          if [ "$EXPO_PUBLIC_DEMO_MODE" = "1" ]; then
+            echo "::error::EXPO_PUBLIC_DEMO_MODE=1 would ship the in-memory demo. Unset it."
+            exit 1
+          fi
+          if [ "$intend" = "true" ]; then
+            if [ ${#missing[@]} -gt 0 ]; then
+              for name in "${missing[@]}"; do
+                echo "::error::Secret $name is not set."
+              done
+              echo "::error::Upload was requested. The run stops until those secrets are set (README: TestFlight from GitHub)."
+              exit 1
+            fi
+            for name in EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_ANON_KEY; do
+              if [ -z "${!name}" ]; then
+                echo "::error::Secret $name is not set, so this build could not reach Supabase. Add it before uploading (README: TestFlight from GitHub)."
+                exit 1
+              fi
+            done
+            if ! [[ "$APPLE_TEAM_ID" =~ ^[A-Za-z0-9]{10}$ ]]; then
+              echo "::error::APPLE_TEAM_ID should be the 10-character team id (app.json has 835R3WR9AL)."
+              exit 1
+            fi
+          else
+            for name in "${missing[@]}"; do
+              echo "::warning::Secret $name is not set."
+            done
+            echo "::warning::Upload is off, so this run only archives."
+            if [ -z "$EXPO_PUBLIC_SUPABASE_URL" ] || [ -z "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
+              echo "::warning::The Supabase secrets are also missing, so the archive cannot reach the server."
+            fi
+          fi
+          echo "upload=$intend" >> "$GITHUB_OUTPUT"
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -54,44 +113,6 @@ jobs:
 
       - run: npm ci
       - run: npm run typecheck
-
-      - name: Decide whether to upload
-        id: plan
-        env:
-          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          upload=true
-          for name in APP_STORE_CONNECT_KEY_ID APP_STORE_CONNECT_ISSUER_ID APP_STORE_CONNECT_PRIVATE_KEY APPLE_TEAM_ID; do
-            if [ -z "${!name}" ]; then
-              echo "::warning::Secret $name is not set."
-              upload=false
-            fi
-          done
-          if [ "$EXPO_PUBLIC_DEMO_MODE" = "1" ]; then
-            echo "::error::EXPO_PUBLIC_DEMO_MODE=1 would ship the in-memory demo. Unset it."
-            exit 1
-          fi
-          if [ "$upload" = true ]; then
-            for name in EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_ANON_KEY; do
-              if [ -z "${!name}" ]; then
-                echo "::error::Secret $name is not set, so this build could not reach Supabase. Add it before uploading (README: TestFlight from GitHub)."
-                exit 1
-              fi
-            done
-            if ! [[ "$APPLE_TEAM_ID" =~ ^[A-Za-z0-9]{10}$ ]]; then
-              echo "::error::APPLE_TEAM_ID should be the 10-character team id (app.json has 835R3WR9AL)."
-              exit 1
-            fi
-          else
-            echo "::warning::App Store Connect secrets are incomplete, so this run only checks that the iPhone app archives."
-            if [ -z "$EXPO_PUBLIC_SUPABASE_URL" ] || [ -z "$EXPO_PUBLIC_SUPABASE_ANON_KEY" ]; then
-              echo "::warning::The Supabase secrets are also missing, so the archive cannot reach the server."
-            fi
-          fi
-          echo "upload=$upload" >> "$GITHUB_OUTPUT"
 
       # EAS remote versioning does not apply. Ask App Store Connect, unless this run cannot upload.
       - name: Choose the build number
@@ -132,33 +153,54 @@ jobs:
             exit 1
           fi
 
-      # Ad-hoc signature so the archive needs no certificate yet. Export replaces it
-      # with App Store signing. The widget target is generated as iPhone+iPad;
-      # TARGETED_DEVICE_FAMILY=1 keeps it inside this iPhone-only app.
-      # The sdk-specific identity in the Expo project would otherwise win over a plain override.
+      # No build settings on this command line. xcodebuild splits each one on the first "=",
+      # so an sdk condition is eaten. -xcconfig applies the same overrides to the app and the widget.
+      # Upload signs automatically here, with the API key. Archive-only stays ad-hoc.
       - name: Archive
         env:
           IOS_BUILD_NUMBER: ${{ steps.version.outputs.number }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -o pipefail
-          xcodebuild archive \
-            -workspace ios/PaceTasks.xcworkspace \
-            -scheme PaceTasks \
-            -configuration Release \
-            -destination "generic/platform=iOS" \
-            -archivePath "$RUNNER_TEMP/PaceTasks.xcarchive" \
-            -skipMacroValidation \
-            -skipPackagePluginValidation \
-            CODE_SIGN_STYLE=Manual \
-            "CODE_SIGN_IDENTITY=-" \
-            "CODE_SIGN_IDENTITY[sdk=iphoneos*]=-" \
-            AD_HOC_CODE_SIGNING_ALLOWED=YES \
-            "DEVELOPMENT_TEAM=" \
-            "PROVISIONING_PROFILE_SPECIFIER=" \
-            "PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]=" \
-            CURRENT_PROJECT_VERSION="$IOS_BUILD_NUMBER" \
-            TARGETED_DEVICE_FAMILY=1 \
-            | tee archive.log | grep -E "error:|warning: |ARCHIVE SUCCEEDED|ARCHIVE FAILED" | grep -v "SourcePackages/checkouts" || true
+          if [ "${{ steps.plan.outputs.upload }}" = "true" ]; then
+            node scripts/iosBuildNumber.js --write-key "$RUNNER_TEMP/AuthKey.p8"
+            node scripts/signingXcconfig.js app-store "$IOS_BUILD_NUMBER" "$APPLE_TEAM_ID" > "$RUNNER_TEMP/signing.xcconfig"
+          else
+            node scripts/signingXcconfig.js unsigned "$IOS_BUILD_NUMBER" > "$RUNNER_TEMP/signing.xcconfig"
+          fi
+          cp "$RUNNER_TEMP/signing.xcconfig" signing.xcconfig
+          echo "Signing overrides:"
+          cat signing.xcconfig
+          if [ "${{ steps.plan.outputs.upload }}" = "true" ]; then
+            xcodebuild archive \
+              -workspace ios/PaceTasks.xcworkspace \
+              -scheme PaceTasks \
+              -configuration Release \
+              -destination "generic/platform=iOS" \
+              -archivePath "$RUNNER_TEMP/PaceTasks.xcarchive" \
+              -xcconfig "$RUNNER_TEMP/signing.xcconfig" \
+              -skipMacroValidation \
+              -skipPackagePluginValidation \
+              -allowProvisioningUpdates \
+              -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
+              -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+              -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID" \
+              | tee archive.log | grep -E "error:|warning: |ARCHIVE SUCCEEDED|ARCHIVE FAILED" | grep -v "SourcePackages/checkouts" || true
+          else
+            xcodebuild archive \
+              -workspace ios/PaceTasks.xcworkspace \
+              -scheme PaceTasks \
+              -configuration Release \
+              -destination "generic/platform=iOS" \
+              -archivePath "$RUNNER_TEMP/PaceTasks.xcarchive" \
+              -xcconfig "$RUNNER_TEMP/signing.xcconfig" \
+              -skipMacroValidation \
+              -skipPackagePluginValidation \
+              | tee archive.log | grep -E "error:|warning: |ARCHIVE SUCCEEDED|ARCHIVE FAILED" | grep -v "SourcePackages/checkouts" || true
+          fi
           grep -q "ARCHIVE SUCCEEDED" archive.log
 
       - name: Check the widget and the version
@@ -208,18 +250,28 @@ jobs:
 
       - name: Say what is missing for the upload
         if: steps.plan.outputs.upload != 'true'
-        run: echo "::warning::The iPhone app archived, but the App Store Connect secrets are not set, so nothing was uploaded."
+        run: echo "::warning::Upload was turned off, so nothing was sent to TestFlight."
 
+      # Export options are a plist, not xcodebuild KEY=VALUE settings, so an sdk condition
+      # cannot be split here. The authentication flags are separate arguments.
+      # method app-store-connect with destination upload sends the archive to TestFlight
+      # and does not submit it for App Review.
       - name: Upload to TestFlight
         if: steps.plan.outputs.upload == 'true'
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
-          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           set -o pipefail
-          node scripts/iosBuildNumber.js --write-key "$RUNNER_TEMP/AuthKey.p8"
+          if [ ! -f "$RUNNER_TEMP/AuthKey.p8" ]; then
+            echo "::error::The App Store Connect key file is missing, so the archive cannot be uploaded."
+            exit 1
+          fi
+          if ! [[ "$APPLE_TEAM_ID" =~ ^[A-Za-z0-9]{10}$ ]]; then
+            echo "::error::APPLE_TEAM_ID should be the 10-character team id (app.json has 835R3WR9AL)."
+            exit 1
+          fi
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -257,6 +309,7 @@ jobs:
           path: |
             archive.log
             upload.log
+            signing.xcconfig
             app-entitlements.plist
             widget-entitlements.plist
           if-no-files-found: ignore
