@@ -104,6 +104,7 @@
       ],
       "@bacons/apple-targets",
       "./plugins/withIphoneOnlyTargets",
+      "./plugins/withPodResourceSigning",
       [
         "expo-speech-recognition",
         {
