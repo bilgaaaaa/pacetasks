@@ -32,9 +32,16 @@ function applyIosBuildNumber(config, buildNumber) {
   return config;
 }
 
+// The website (bilgaaaaa/PaceTasksWebsite) serves the web demo from a subpath such as
+// /PaceTasksWebsite/demo; WEB_BASE_URL makes the export's own links start there.
+function withWebBaseUrl(config, baseUrl) {
+  if (!baseUrl) return config;
+  return { ...config, experiments: { ...config.experiments, baseUrl } };
+}
+
 module.exports = ({ config }) => {
   if (process.env.EAS_BUILD === "true") assertBuildEnv(process.env);
-  return applyIosBuildNumber(config, process.env.IOS_BUILD_NUMBER);
+  return withWebBaseUrl(applyIosBuildNumber(config, process.env.IOS_BUILD_NUMBER), process.env.WEB_BASE_URL);
 };
 
 module.exports.applyIosBuildNumber = applyIosBuildNumber;

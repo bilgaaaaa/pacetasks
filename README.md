@@ -325,6 +325,17 @@ reload. To export a static build:
 EXPO_PUBLIC_DEMO_MODE=1 npx expo export --platform web
 ```
 
+The website's "Try PaceTasks in your browser" opens this export, which
+[bilgaaaaa/PaceTasksWebsite](https://github.com/bilgaaaaa/PaceTasksWebsite) builds
+every day and serves at `/PaceTasksWebsite/demo/`. It sets `WEB_BASE_URL` to that
+path, which `app.config.js` turns into the export's base URL so its scripts load
+from there. After a UI change, refresh the website's phone screens in
+`docs/screens/`:
+
+```bash
+npm run site:screens
+```
+
 ## Build for TestFlight and the App Store
 
 Needs the Apple Developer Program membership. A build can run on Expo's servers
