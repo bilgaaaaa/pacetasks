@@ -102,12 +102,13 @@ describe("archive signing settings", () => {
     const settings = appStoreTargetSettings("835R3WR9AL");
     expect(settings.CODE_SIGN_STYLE).toBe("Automatic");
     expect(settings.DEVELOPMENT_TEAM).toBe("835R3WR9AL");
-    expect(settings.CODE_SIGN_IDENTITY).toBe("");
-    expect(settings["CODE_SIGN_IDENTITY[sdk=iphoneos*]"]).toBe("");
+    expect(settings.CODE_SIGNING_ALLOWED).toBe("YES");
+    expect(settings.CODE_SIGNING_REQUIRED).toBe("YES");
+    expect(settings).not.toHaveProperty("CODE_SIGN_IDENTITY");
+    expect(settings).not.toHaveProperty("CODE_SIGN_IDENTITY[sdk=iphoneos*]");
     expect(settings.PROVISIONING_PROFILE_SPECIFIER).toBe("");
-    expect(settings["PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]"]).toBe("");
     expect(JSON.stringify(settings)).not.toContain("Apple Distribution");
-    expect(formatSigningSettings("app-store", "835R3WR9AL")).toContain("CODE_SIGN_IDENTITY = \n");
+    expect(formatSigningSettings("app-store", "835R3WR9AL")).not.toMatch(/^CODE_SIGN_IDENTITY/m);
   });
 
   it("keeps an unsigned archive on an ad-hoc identity", () => {
@@ -127,10 +128,10 @@ describe("archive signing settings", () => {
       expect.arrayContaining(["PaceTasks", "DeskfocusWidget"])
     );
     const widgetRelease = updated.slice(updated.indexOf("WR0000000000000000000001 /* Release */ = {"));
-    expect(widgetRelease.slice(0, 500)).toContain("DEVELOPMENT_TEAM = 835R3WR9AL;");
-    expect(widgetRelease.slice(0, 500)).toContain('"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "";');
+    expect(widgetRelease.slice(0, 600)).toContain("DEVELOPMENT_TEAM = 835R3WR9AL;");
+    expect(widgetRelease.slice(0, 600)).toContain("CODE_SIGN_STYLE = Automatic;");
+    expect(widgetRelease.slice(0, 700)).toContain('"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";');
     expect(widgetRelease.slice(0, 700)).not.toContain("Apple Distribution");
-    expect(widgetRelease.slice(0, 700)).not.toContain("iPhone Developer");
     const projectRelease = updated.slice(updated.indexOf("83CBBA211A601CBA00E9B192 /* Release */"));
     expect(projectRelease.slice(0, 400)).not.toContain("DEVELOPMENT_TEAM");
   });
