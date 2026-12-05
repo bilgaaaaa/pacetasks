@@ -243,14 +243,9 @@ jobs:
             echo "::error::The app was archived as $app_version ($app_build), expected $expected_version ($IOS_BUILD_NUMBER)."
             exit 1
           fi
-          codesign -d --entitlements :- --xml "$APP" > app-entitlements.plist 2>/dev/null || true
-          echo "App entitlements:"
-          cat app-entitlements.plist
-          grep -q "group.com.pacetasks.app" app-entitlements.plist
-          if grep -q "aps-environment" app-entitlements.plist && grep -q ">development<" app-entitlements.plist; then
-            echo "::error::aps-environment is still development, so App Store Connect would reject the upload."
-            exit 1
-          fi
+          # The archive is development-signed. aps-environment and get-task-allow
+          # are checked on the exported ipa, after exportArchive re-signs it.
+          problems=()
           found=0
           while IFS= read -r appex; do
             found=1
@@ -258,16 +253,14 @@ jobs:
             ext_version=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$appex/Info.plist")
             echo "$(basename "$appex") $ext_version ($ext_build)"
             if [ "$ext_build" != "$app_build" ] || [ "$ext_version" != "$app_version" ]; then
-              echo "::error::$(basename "$appex") is $ext_version ($ext_build), which does not match the app."
-              exit 1
+              problems+=("$(basename "$appex") is $ext_version ($ext_build), which does not match the app.")
             fi
-            codesign -d --entitlements :- --xml "$appex" > widget-entitlements.plist 2>/dev/null || true
-            echo "Widget entitlements:"
-            cat widget-entitlements.plist
-            grep -q "group.com.pacetasks.app" widget-entitlements.plist
           done < <(find "$APP/PlugIns" -name '*.appex' -print)
           if [ "$found" = "0" ]; then
-            echo "::error::The archive embedded no app extension."
+            problems+=("The archive embedded no app extension.")
+          fi
+          if [ ${#problems[@]} -gt 0 ]; then
+            for problem in "${problems[@]}"; do echo "::error::$problem"; done
             exit 1
           fi
 
@@ -275,20 +268,17 @@ jobs:
         if: steps.plan.outputs.upload != 'true'
         run: echo "::warning::Upload was turned off, so nothing was sent to TestFlight."
 
-      # Export options are a plist, not xcodebuild KEY=VALUE settings, so an sdk condition
-      # cannot be split here. The authentication flags are separate arguments.
-      # method app-store-connect with destination upload sends the archive to TestFlight
-      # and does not submit it for App Review.
-      - name: Upload to TestFlight
+      # Export writes an ipa. It does not upload: the archive is still development-signed,
+      # and this re-signs it with an App Store profile. Errors stay in export.log.
+      - name: Export the ipa
         if: steps.plan.outputs.upload == 'true'
         env:
           APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          set -o pipefail
           if [ ! -f "$RUNNER_TEMP/AuthKey.p8" ]; then
-            echo "::error::The App Store Connect key file is missing, so the archive cannot be uploaded."
+            echo "::error::The App Store Connect key file is missing, so the archive cannot be exported."
             exit 1
           fi
           if ! [[ "$APPLE_TEAM_ID" =~ ^[A-Za-z0-9]{10}$ ]]; then
@@ -301,7 +291,6 @@ jobs:
           <plist version="1.0">
           <dict>
             <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>upload</string>
             <key>signingStyle</key><string>automatic</string>
             <key>teamID</key><string>$APPLE_TEAM_ID</string>
             <key>manageAppVersionAndBuildNumber</key><false/>
@@ -309,6 +298,8 @@ jobs:
           </dict>
           </plist>
           EOF
+          set +e
+          set -o pipefail
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/PaceTasks.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
@@ -317,12 +308,87 @@ jobs:
             -authenticationKeyPath "$RUNNER_TEMP/AuthKey.p8" \
             -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
             -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER_ID" \
-            | tee upload.log | grep -E "error:|warning: |Upload|EXPORT SUCCEEDED|EXPORT FAILED" || true
-          grep -q "EXPORT SUCCEEDED" upload.log
+            2>&1 | tee export.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ] || ! grep -q "EXPORT SUCCEEDED" export.log; then
+            echo "::error::exportArchive failed. Capability and profile errors are listed below."
+            grep -E "error:|EXPORT FAILED|provisioning|doesn't support|Unable to" export.log | sort -u | head -40 | sed 's/^/::error::/' || true
+            exit 1
+          fi
+
+      # The ipa is what will be uploaded. A development signature stops here.
+      - name: Check the exported app
+        if: steps.plan.outputs.upload == 'true'
+        run: |
+          ipa=$(echo "$RUNNER_TEMP/export/"*.ipa)
+          if [ ! -f "$ipa" ]; then
+            echo "::error::exportArchive did not write an ipa."
+            exit 1
+          fi
+          echo "Exported $(basename "$ipa")"
+          rm -rf "$RUNNER_TEMP/ipa" signed-check
+          unzip -q "$ipa" -d "$RUNNER_TEMP/ipa"
+          app=$(find "$RUNNER_TEMP/ipa/Payload" -maxdepth 1 -name '*.app' -print | head -1)
+          if [ -z "$app" ]; then
+            echo "::error::The ipa has no Payload app."
+            exit 1
+          fi
+          mkdir -p signed-check/extensions
+          dump_profile() {
+            local target="$1" output="$2"
+            if [ -f "$target/embedded.mobileprovision" ]; then
+              security cms -D -i "$target/embedded.mobileprovision" > "$output" 2>/dev/null || true
+            fi
+          }
+          dump_entitlements() {
+            local target="$1" output="$2"
+            if ! codesign -d --entitlements :- --xml "$target" > "$output" 2>"$output.err"; then
+              : > "$output"
+            fi
+          }
+          dump_entitlements "$app" signed-check/app.entitlements
+          dump_profile "$app" signed-check/app.mobileprovision.plist
+          if [ -d "$app/PlugIns" ]; then
+            while IFS= read -r appex; do
+              base=$(basename "$appex" .appex)
+              dump_entitlements "$appex" "signed-check/extensions/${base}.entitlements"
+              dump_profile "$appex" "signed-check/extensions/${base}.mobileprovision.plist"
+            done < <(find "$app/PlugIns" -name '*.appex' -print)
+          fi
+          node scripts/storeEntitlements.js check-signed signed-check
+
+      - name: Upload to TestFlight
+        if: steps.plan.outputs.upload == 'true'
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          ipa=$(echo "$RUNNER_TEMP/export/"*.ipa)
+          if [ ! -f "$ipa" ]; then
+            echo "::error::There is no exported ipa to upload."
+            exit 1
+          fi
+          mkdir -p "$RUNNER_TEMP/private_keys"
+          cp "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/private_keys/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8"
+          set +e
+          (
+            cd "$RUNNER_TEMP"
+            xcrun altool --upload-app --type ios --file "$ipa" \
+              --apiKey "$APP_STORE_CONNECT_KEY_ID" \
+              --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID"
+          ) 2>&1 | tee upload.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            echo "::error::Uploading $(basename "$ipa") failed."
+            grep -E "ERROR|error:|Unable" upload.log | sort -u | head -20 | sed 's/^/::error::/' || true
+            exit "$status"
+          fi
 
       - name: Remove the key file
         if: always()
-        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+        run: rm -rf "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/private_keys"
 
       - name: Keep the logs when something fails
         if: failure()
@@ -331,8 +397,10 @@ jobs:
           name: testflight-macos-logs
           path: |
             archive.log
+            export.log
             upload.log
             signing-settings.txt
+            signed-check/
             app-entitlements.plist
             widget-entitlements.plist
           if-no-files-found: ignore

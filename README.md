@@ -398,7 +398,8 @@ DeskFocus widget targets only (`scripts/signingXcconfig.js`). A shared
 xcconfig would also reach every Pod, and forcing `Apple Distribution` there
 conflicts with pods that are signed automatically for development. The archive
 leaves the identity unset so automatic signing can choose it;
-`exportArchive` re-signs for TestFlight. Pod resource bundles are not signed
+`exportArchive` re-signs for TestFlight. The archive stays development-signed;
+the exported ipa is checked, and only then uploaded. Pod resource bundles are not signed
 (`plugins/withPodResourceSigning.js`). Apple then signs the app and the widget
 (`-allowProvisioningUpdates` and an App Store Connect API key).
 
