@@ -393,13 +393,16 @@ call EAS, so it spends no cloud build and needs no `EXPO_TOKEN`.
 
 `.github/workflows/testflight-macos.yml` runs on a GitHub macOS runner. It
 generates the Xcode project with `expo prebuild`, archives with `xcodebuild`,
-and uploads to TestFlight. Apple signs the app and the DeskFocus widget during
-the upload (`-allowProvisioningUpdates` and an App Store Connect API key). The
-archive itself is only checked, and nothing is uploaded, when those secrets are
-missing.
+and uploads to TestFlight. Signing overrides are an xcconfig
+(`scripts/signingXcconfig.js`), passed with `-xcconfig`. A setting on the
+`xcodebuild` command line is split on the first `=`, which turns an sdk
+condition into a nonsense profile name. Apple then signs the app and the
+DeskFocus widget (`-allowProvisioningUpdates` and an App Store Connect API key).
 
 Once the workflow is on `main`, start it by hand: **Actions → TestFlight (macOS runner) → Run workflow**,
-and leave the branch on `main`.
+and leave the branch on `main`. **Upload to TestFlight** stays on. The run
+stops and names each missing secret. Turn that input off only to archive
+without signing.
 
 Add the secrets under **Settings → Secrets and variables → Actions**. The four
 Apple ones are the same names used for the other apps. Create the key in
@@ -689,10 +692,11 @@ The full conventions are in `.cursor/rules/pacetasks.mdc`.
   — the EAS environment for that profile has no Supabase values. Run the two
   `eas env:create` lines from [Build for TestFlight](#build-for-testflight-and-the-app-store)
   with that profile's `--environment`.
-- **The GitHub macOS workflow archives and then skips the upload** — one of
-  `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`,
-  `APP_STORE_CONNECT_PRIVATE_KEY` or `APPLE_TEAM_ID` is not set. The warning
-  names it.
+- **The GitHub macOS workflow stops and names a secret** — **Upload to
+  TestFlight** was left on, and that secret is not set. The error lists it
+  (`APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`,
+  `APP_STORE_CONNECT_PRIVATE_KEY`, `APPLE_TEAM_ID`, or a Supabase value). Turn
+  the input off to archive without the Apple secrets.
 - **The upload fails on a profile, an App Group, or "maximum number of certificates"**
   — see [GitHub-hosted Mac](#github-hosted-mac-no-eas-quota). The widget's bundle
   id is `com.pacetasks.app.deskfocus`.
