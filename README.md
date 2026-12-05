@@ -393,11 +393,14 @@ call EAS, so it spends no cloud build and needs no `EXPO_TOKEN`.
 
 `.github/workflows/testflight-macos.yml` runs on a GitHub macOS runner. It
 generates the Xcode project with `expo prebuild`, archives with `xcodebuild`,
-and uploads to TestFlight. Signing overrides are an xcconfig
-(`scripts/signingXcconfig.js`), passed with `-xcconfig`. A setting on the
-`xcodebuild` command line is split on the first `=`, which turns an sdk
-condition into a nonsense profile name. Apple then signs the app and the
-DeskFocus widget (`-allowProvisioningUpdates` and an App Store Connect API key).
+and uploads to TestFlight. Signing is written onto the PaceTasks and
+DeskFocus widget targets only (`scripts/signingXcconfig.js`). A shared
+xcconfig would also reach every Pod, and forcing `Apple Distribution` there
+conflicts with pods that are signed automatically for development. The archive
+leaves the identity unset so automatic signing can choose it;
+`exportArchive` re-signs for TestFlight. Pod resource bundles are not signed
+(`plugins/withPodResourceSigning.js`). Apple then signs the app and the widget
+(`-allowProvisioningUpdates` and an App Store Connect API key).
 
 Once the workflow is on `main`, start it by hand: **Actions → TestFlight (macOS runner) → Run workflow**,
 and leave the branch on `main`. **Upload to TestFlight** stays on. The run
