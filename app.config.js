@@ -34,7 +34,12 @@ function applyIosBuildNumber(config, buildNumber) {
 
 module.exports = ({ config }) => {
   if (process.env.EAS_BUILD === "true") assertBuildEnv(process.env);
-  return applyIosBuildNumber(config, process.env.IOS_BUILD_NUMBER);
+  const withBuildNumber = applyIosBuildNumber(config, process.env.IOS_BUILD_NUMBER);
+  // WEB_BASE_URL serves the web export from a subpath: bilgaaaaa/PaceTasksWebsite builds the
+  // demo for its /demo/ path. Native builds and local runs leave it unset.
+  const baseUrl = process.env.WEB_BASE_URL;
+  if (!baseUrl) return withBuildNumber;
+  return { ...withBuildNumber, experiments: { ...withBuildNumber.experiments, baseUrl } };
 };
 
 module.exports.applyIosBuildNumber = applyIosBuildNumber;

@@ -29,3 +29,24 @@ describe("IOS_BUILD_NUMBER", () => {
     expect(() => appConfig.applyIosBuildNumber({ ios: {} }, "2026-12-02")).toThrow(/IOS_BUILD_NUMBER/);
   });
 });
+
+describe("WEB_BASE_URL", () => {
+  const previous = process.env.WEB_BASE_URL;
+
+  afterEach(() => {
+    if (previous === undefined) delete process.env.WEB_BASE_URL;
+    else process.env.WEB_BASE_URL = previous;
+  });
+
+  it("leaves the web export at the root when unset", () => {
+    delete process.env.WEB_BASE_URL;
+    const config = appConfig({ config: { experiments: { tsconfigPaths: true } } });
+    expect(config.experiments).toEqual({ tsconfigPaths: true });
+  });
+
+  it("serves the web export from the website's demo path, keeping other experiments", () => {
+    process.env.WEB_BASE_URL = "/PaceTasksWebsite/demo";
+    const config = appConfig({ config: { experiments: { tsconfigPaths: true } } });
+    expect(config.experiments).toEqual({ tsconfigPaths: true, baseUrl: "/PaceTasksWebsite/demo" });
+  });
+});
