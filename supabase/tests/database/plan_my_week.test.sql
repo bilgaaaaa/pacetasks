@@ -2,7 +2,7 @@
 -- Someday's "bring back on" date and the day_setups table. Run with `npm run db:test`
 -- (needs `npx supabase start`).
 begin;
-select plan(8);
+select plan(10);
 
 insert into auth.users (id) values
   ('11111111-1111-1111-1111-111111111111'),
@@ -23,6 +23,19 @@ select throws_ok(
   $$ insert into public.tasks (user_id, title, place_need)
      values ('11111111-1111-1111-1111-111111111111', 'odd place', 'office') $$,
   '23514', null, 'place_need is home or anywhere'
+);
+
+insert into public.user_settings (user_id) values
+  ('11111111-1111-1111-1111-111111111111');
+select throws_ok(
+  $$ update public.user_settings set week_plan_day = -1
+     where user_id = '11111111-1111-1111-1111-111111111111' $$,
+  '23514', null, 'week_plan_day -1 is rejected'
+);
+select throws_ok(
+  $$ update public.user_settings set week_plan_day = 7
+     where user_id = '11111111-1111-1111-1111-111111111111' $$,
+  '23514', null, 'week_plan_day 7 is rejected'
 );
 
 -- day_setups: each user sees and writes only their own days.
