@@ -12,6 +12,10 @@ web-build/
 *.mobileprovision
 *.orig.*
 .env
+.env.local
+.env.*.local
+# Claude Code parallel sessions (`claude --worktree`).
+.claude/worktrees/
 npm-debug.*
 *.log
 .DS_Store
