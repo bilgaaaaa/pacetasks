@@ -67,7 +67,7 @@ export function proposeRollover(tasks: Task[], todayKey: string): RolloverPropos
   return unfinished.map((task) => {
     const decided = fixed.get(task.id);
     if (decided) return { task, ...decided };
-    if (task.estimated_minutes <= budgetMinutes) {
+    if (task.estimated_minutes < budgetMinutes) {
       budgetMinutes -= task.estimated_minutes;
       return { task, destination: "today", reason: "fits_today" };
     }
