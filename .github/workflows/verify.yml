@@ -1,4 +1,4 @@
-# Runs on every change: types, unit tests, then the filmed simulated journey.
+# Runs on every change: types, unit tests, the filmed simulated journey, and pgTAP database tests.
 name: Verify
 
 on:
@@ -39,3 +39,19 @@ jobs:
             e2e/output/*.webm
             e2e/output/shots/
           retention-days: 14
+
+  db-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase start
+      - run: npm run db:test
