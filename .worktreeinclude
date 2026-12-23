@@ -1,0 +1,20 @@
+# Gitignored files Claude Code copies into each `claude --worktree` checkout.
+# Uses .gitignore syntax. Only files that match a pattern AND are gitignored
+# are copied; tracked files are never duplicated.
+
+# Local Expo / Supabase client settings (publishable keys only).
+.env.local
+.env.*.local
+supabase/.env.local
+supabase/.env.*.local
+
+# Local Expo machine settings, not caches or generated native projects.
+.expo/settings.json
+.expo/devices.json
+
+# Intentionally omitted (never copy into a worktree):
+#   .env
+#   supabase/functions/.env
+#   supabase/.env.keys
+#   mac/Config/Secrets.xcconfig
+#   *.p8  *.p12  *.key  *.jks  *.mobileprovision
