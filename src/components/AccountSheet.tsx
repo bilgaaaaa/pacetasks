@@ -166,14 +166,12 @@ export function AccountSheet({
                 </View>
               )}
 
-              {isSignUp && (
-                <View style={styles.privacyNote}>
-                  <Text style={styles.hint}>{t(SIGN_UP_PRIVACY_NOTE)}</Text>
-                  <TouchableOpacity onPress={onOpenPrivacyPolicy} hitSlop={12} accessibilityRole="link">
-                    <Text style={styles.link}>{t(PRIVACY_POLICY_LABEL)}</Text>
-                  </TouchableOpacity>
-                </View>
-              )}
+              <View style={styles.privacyNote}>
+                <Text style={styles.hint}>{t(SIGN_UP_PRIVACY_NOTE)}</Text>
+                <TouchableOpacity onPress={onOpenPrivacyPolicy} hitSlop={12} accessibilityRole="link">
+                  <Text style={styles.link}>{t(PRIVACY_POLICY_LABEL)}</Text>
+                </TouchableOpacity>
+              </View>
 
               {state.error && <ErrorBanner message={state.error} />}
 

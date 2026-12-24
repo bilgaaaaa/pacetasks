@@ -79,7 +79,8 @@ export const MARKETING_CONSENT_HINT =
 
 export const PRIVACY_POLICY_LABEL = msg("Privacy policy");
 export const SUPPORT_LABEL = msg("Help and support");
-// Shown where name and email are collected, so the policy is one tap away before signing up.
+export const TERMS_OF_USE_LABEL = msg("Terms of use");
+// Shown on the account form (sign-up, sign-in, and Sign in with Apple), so the policy is one tap away before an email or Apple ID is used.
 export const SIGN_UP_PRIVACY_NOTE = msg("Your name and email are used only for your account, whether you type them or Apple shares them.");
 
 // --- Deleting the account (or, before sign-up, this phone's data) ---

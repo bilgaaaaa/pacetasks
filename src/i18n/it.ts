@@ -137,6 +137,7 @@ export const it: Record<string, string> = {
   "Optional. Short emails from PaceTasks only, at most one every day or two. You can switch them off in Settings at any time.":
     "Facoltativo. Solo brevi email da PaceTasks, al massimo una ogni giorno o due. Puoi disattivarle dalle Impostazioni quando vuoi.",
   "Privacy policy": "Informativa sulla privacy",
+  "Terms of use": "Condizioni d'uso",
   "Help and support": "Aiuto e supporto",
   "Your name and email are used only for your account, whether you type them or Apple shares them.":
     "Nome ed email servono solo per il tuo account, sia che li scriva tu sia che li condivida Apple.",

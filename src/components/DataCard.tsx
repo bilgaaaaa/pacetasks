@@ -1,7 +1,8 @@
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { deletionEntryHint, deletionEntryLabel, PRIVACY_POLICY_LABEL, SUPPORT_LABEL } from "../lib/accountCopy";
+import { deletionEntryHint, deletionEntryLabel, PRIVACY_POLICY_LABEL, SUPPORT_LABEL, TERMS_OF_USE_LABEL } from "../lib/accountCopy";
+import { openExternalLink, TERMS_URL } from "../lib/links";
 import { makeStyles, useTheme } from "../hooks/useTheme";
 import { Button } from "./Button";
 import { t } from "../i18n";
@@ -11,16 +12,18 @@ interface Props {
   busy: boolean; // an account change (sign-out, consent) is in flight, so deleting must wait
   onOpenPrivacyPolicy: () => void;
   onOpenSupport: () => void;
+  onOpenTerms?: () => void; // optional so Settings can keep wiring only privacy and help
   onDelete: () => void;
 }
 
-// Settings card about the user's own data: the privacy policy, where to get help,
-// and the way to delete the account (or, before sign-up, this phone's data).
-export function DataCard({ hasAccount, busy, onOpenPrivacyPolicy, onOpenSupport, onDelete }: Props) {
+// Settings card about the user's own data: the privacy policy, the terms of use,
+// where to get help, and the way to delete the account (or, before sign-up, this phone's data).
+export function DataCard({ hasAccount, busy, onOpenPrivacyPolicy, onOpenSupport, onOpenTerms, onDelete }: Props) {
   const { theme } = useTheme();
   const styles = useStyles();
   const links = [
     { label: t(PRIVACY_POLICY_LABEL), onPress: onOpenPrivacyPolicy },
+    { label: t(TERMS_OF_USE_LABEL), onPress: onOpenTerms ?? (() => openExternalLink(TERMS_URL)) },
     { label: t(SUPPORT_LABEL), onPress: onOpenSupport },
   ];
   return (
