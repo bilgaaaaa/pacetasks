@@ -12,11 +12,20 @@ import {
   fieldErrorLabel,
   MARKETING_CONSENT_HINT,
   MARKETING_CONSENT_LABEL,
+  PRIVACY_POLICY_LABEL,
   sheetTitle,
+  SUPPORT_LABEL,
   switchModeLabel,
+  TERMS_OF_USE_LABEL,
 } from "../accountCopy";
 
 describe("accountCopy", () => {
+  it("names the public pages linked from the account and data cards", () => {
+    expect(PRIVACY_POLICY_LABEL).toBe("Privacy policy");
+    expect(TERMS_OF_USE_LABEL).toBe("Terms of use");
+    expect(SUPPORT_LABEL).toBe("Help and support");
+  });
+
   it("tells people what the email switch signs them up for", () => {
     expect(MARKETING_CONSENT_LABEL).toBe("Send me tips and product news by email");
     expect(MARKETING_CONSENT_HINT).toContain("Optional");

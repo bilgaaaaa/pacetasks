@@ -6,6 +6,7 @@ export const SITE_URL = "https://bilgaaaaa.github.io/pacetasks";
 
 export const PRIVACY_POLICY_URL = `${SITE_URL}/privacy.html`;
 export const SUPPORT_URL = `${SITE_URL}/support.html`;
+export const TERMS_URL = `${SITE_URL}/terms.html`;
 
 // Opens PaceTasks' page in the phone's Settings, where notifications are allowed or blocked.
 export async function openAppSettings(): Promise<void> {

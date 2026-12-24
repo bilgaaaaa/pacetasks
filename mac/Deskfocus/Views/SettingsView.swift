@@ -308,9 +308,34 @@ private struct GeneralSettingsView: View {
             }
 
             UpdatesSection(updater: model.updater)
+            HelpAndLegalSection()
         }
         .formStyle(.grouped)
         .toggleStyle(ColorfulSwitchToggleStyle())
+    }
+}
+
+/// Who makes the app, how to reach a person, and the public help and legal pages.
+private struct HelpAndLegalSection: View {
+    private static let supportEmailURL = URL(string: "mailto:pacetasks@bilgalog.dev")!
+    private static let helpURL = URL(string: "https://pacetasks.bilgalog.dev/support.html")!
+    private static let privacyURL = URL(string: "https://pacetasks.bilgalog.dev/privacy.html")!
+    private static let termsURL = URL(string: "https://pacetasks.bilgalog.dev/terms.html")!
+
+    var body: some View {
+        Section {
+            LabeledContent("Developer") {
+                Text(verbatim: "Bilge Ozcanbaz")
+            }
+            LabeledContent("Support") {
+                Link("pacetasks@bilgalog.dev", destination: Self.supportEmailURL)
+            }
+            Link("Help & Support", destination: Self.helpURL)
+            Link("Privacy Policy", destination: Self.privacyURL)
+            Link("Terms of Use", destination: Self.termsURL)
+        } header: {
+            Text("Help & legal")
+        }
     }
 }
 
